@@ -35,7 +35,7 @@ interface GitHubRelease {
   prerelease: boolean;
 }
 
-const REPO = "UranikSejdiu/Personal-Hub";
+const REPO = "UranikSejdiu/tasks";
 const APP_ID = "com.uranik.tasks";
 const TAG_PREFIX = "tasks-v";
 const APK_PREFIX = "Tasks";

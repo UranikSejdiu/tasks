@@ -1,5 +1,11 @@
 # Tasks
 
+An offline Android task planner with a calendar, recurring tasks, and reminders.
+
+![Tasks preview](screenshots/covers/thumbnail.png)
+
+[Download the Android APK](https://github.com/UranikSejdiu/tasks/releases/latest) · [Light screenshots](screenshots/light) · [Dark screenshots](screenshots/dark)
+
 Independent Expo app. Android package: `com.uranik.tasks`.
 Database: `tasks_data`. Deep link scheme: `uraniktasks`.
 No Hub runtime imports or workspace dependencies. Use Node 24.
@@ -68,15 +74,11 @@ Restore the existing Hub signing key into ignored `credentials/` files:
 `build/Tasks-<version>.apk`. Release builds require these credentials.
 Never change the signing key after distributing the first release.
 
-Workflow: **Android apps** (manual). Select all apps or tasks. Clear the publish checkbox
-for APK artifacts; enable it with the universal profile for new Releases after
-all selected builds pass. Pushes and tags do not build automatically.
-Tags: `tasks-v<version>`. CI uses the existing Hub `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`,
-`KEY_ALIAS`, and `KEY_PASSWORD` secrets; no new secrets are needed.
+For signed builds and releases, see [the release guide](.github/RELEASING.md).
 
 Increment package.json, package-lock.json, app.json version, and versionCode
 together. The updater checks only this app's tags and exact APK filename in
-`UranikSejdiu/Personal-Hub`, at startup and on demand from Settings.
+`UranikSejdiu/tasks`, at startup and on demand from Settings.
 
 Android 7+ is supported; compile/target SDK is Android 17 (37). Automated tests
 exercise migration, export round trips, recovery, disk/SQL failures, release
