@@ -1,6 +1,6 @@
 import { actionErrorOptions } from "../../lib/actionErrorOptions";
 import { useCallback, useRef, useState } from "react";
-import { AppState, Platform, Switch, View } from "react-native";
+import { AppState, Platform, Pressable, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { toast } from "sonner-native";
 import { getReminderAccess, openReminderSettings, type ReminderAccess } from "../../lib/reminderAccess";
@@ -8,11 +8,20 @@ import { openTaskReminderChannelSettings, requestTaskReminderPermission, syncTas
 import { useThemeColors } from "../../lib/theme";
 import { Button } from "../ui/Button";
 import { Text } from "../ui/Typography";
+import { ChevronDown } from "../AppIcons";
+
+const HELP_STEPS = [
+  "Turn on Notifications so Android can show reminders.",
+  "Allow On-time reminders so Android rings at the exact minute.",
+  "Set battery use to Unrestricted if reminders still arrive late or not at all.",
+] as const;
 
 export function ReminderSetup() {
   const colors = useThemeColors();
   const [status, setStatus] = useState<{ access: ReminderAccess | null; notifications: boolean | null } | null>(null);
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [help, setHelp] = useState(false);
   const focused = useRef(false);
   const operation = useRef(false);
   const sequence = useRef(0);
@@ -21,9 +30,9 @@ export function ReminderSetup() {
     try {
       const notifications = await taskReminderNotificationsEnabled();
       const access = getReminderAccess();
-      if (focused.current && request === sequence.current) setStatus({ access, notifications });
+      if (focused.current && request === sequence.current) { setStatus({ access, notifications }); setFailed(false); }
     } catch {
-      if (focused.current && request === sequence.current) setStatus(null);
+      if (focused.current && request === sequence.current) { setStatus(null); setFailed(true); }
     }
   }, []);
   useFocusEffect(useCallback(() => {
@@ -33,7 +42,17 @@ export function ReminderSetup() {
     const listener = AppState.addEventListener("change", state => { if (state === "active") void refresh(); });
     return () => { focused.current = false; ++sequence.current; listener.remove(); };
   }, [refresh]));
-  if (Platform.OS !== "android" || !status) return null;
+  if (Platform.OS !== "android") return null;
+  const heading = <Text accessibilityRole="header" className="text-base font-semibold text-foreground">Reminder delivery</Text>;
+  if (!status) {
+    return <View className="gap-2 rounded-[24px] border border-border bg-surface p-4">
+      {heading}
+      {failed ? <>
+        <Text accessibilityRole="alert" className="text-sm text-destructive">Couldn’t read reminder settings.</Text>
+        <Button label="Retry" variant="secondary" onPress={() => { setFailed(false); void refresh(); }} />
+      </> : <Text accessibilityLiveRegion="polite" className="text-sm text-muted-foreground">Checking reminder settings…</Text>}
+    </View>;
+  }
   const change = async (kind: "alarms" | "notifications" | "battery" | "channel", enabled = false) => {
     if (operation.current) return;
     operation.current = true;
@@ -54,25 +73,40 @@ export function ReminderSetup() {
     }
   };
   const options = [
-    { kind: "notifications", label: "Notifications", enabled: status.notifications === true, available: status.notifications !== null },
-    { kind: "alarms", label: "On-time reminders", enabled: status.access?.exactAlarms ?? false, available: status.access !== null && Number(Platform.Version) >= 31 },
-    { kind: "battery", label: "Unrestricted battery", enabled: status.access?.batteryUnrestricted ?? false, available: status.access !== null },
+    { kind: "notifications", label: "Notifications", place: "notification", enabled: status.notifications === true, available: status.notifications !== null },
+    { kind: "alarms", label: "On-time reminders", place: "alarm", enabled: status.access?.exactAlarms ?? false, available: status.access !== null && Number(Platform.Version) >= 31 },
+    { kind: "battery", label: "Unrestricted battery", place: "battery", enabled: status.access?.batteryUnrestricted ?? false, available: status.access !== null },
   ] as const;
+  const unavailable = status.notifications === null || !status.access;
   return <View className="gap-2 rounded-[24px] border border-border bg-surface p-4">
-    <Text accessibilityRole="header" className="text-base font-semibold text-foreground">Reminder delivery</Text>
+    {heading}
+    {/* Status rows, not switches: each change happens in Android settings, so the button names that place. */}
+    <Text className="text-xs text-muted-foreground">Changes open Android settings. Come back here to see the new status.</Text>
     <View>
-      {options.map((option, index) => <View key={option.kind} className={`min-h-[48px] flex-row items-center justify-between gap-3 ${index < options.length - 1 ? "border-b border-border/60" : ""}`}>
-        <Text className="flex-1 text-body-medium text-foreground">{option.label}</Text>
-        <Switch value={option.enabled} disabled={busy || !option.available} hitSlop={9}
-          onValueChange={enabled => { void change(option.kind, enabled); }}
-          accessibilityLabel={option.label} accessibilityHint="Changes may open Android settings."
-          accessibilityState={{ checked: option.enabled, disabled: busy || !option.available, busy }}
-          trackColor={{ false: colors.muted, true: colors.primary }} thumbColor={option.enabled ? colors.primaryForeground : colors.outline} />
-      </View>)}
+      {options.map((option, index) => {
+        // Turning notifications on asks in place; everything else is changed in Android settings.
+        const asksHere = option.kind === "notifications" && !option.enabled;
+        return <View key={option.kind} className={`min-h-[56px] flex-row items-center justify-between gap-3 py-1 ${index < options.length - 1 ? "border-b border-border/60" : ""}`}>
+          <View className="min-w-0 flex-1">
+            <Text className="text-body-medium text-foreground">{option.label}</Text>
+            <Text testID={`reminder-${option.kind}-status`} className={`text-label-medium ${option.enabled ? "text-foreground" : "text-muted-foreground"}`}>{option.enabled ? "On" : "Off"}</Text>
+          </View>
+          {option.available && <Button testID={`reminder-${option.kind}`} variant="secondary" disabled={busy}
+            label={asksHere ? "Turn on" : "Android settings"}
+            accessibilityLabel={asksHere ? `Turn on ${option.label.toLowerCase()}` : `Open ${option.place} settings in Android`}
+            onPress={() => { void change(option.kind, !option.enabled); }} />}
+        </View>;
+      })}
     </View>
     {status.notifications !== null && Number(Platform.Version) >= 26 && (
-      <Button label="Reminder sound & vibration" variant="secondary" disabled={busy} onPress={() => { void change("channel"); }} />
+      <Button label="Sound & vibration" accessibilityLabel="Reminder sound and vibration in Android" variant="secondary" disabled={busy} onPress={() => { void change("channel"); }} />
     )}
-    {(status.notifications === null || !status.access) && <Text className="text-xs text-muted-foreground">Reminder settings need a native build.</Text>}
+    {unavailable && <Text className="text-xs text-muted-foreground">Reminders aren’t available in this version of Tasks.</Text>}
+    <Pressable accessibilityRole="button" accessibilityState={{ expanded: help }} onPress={() => setHelp(value => !value)}
+      className="min-h-[48px] flex-row items-center justify-between gap-2 active:opacity-70">
+      <Text className="text-label-large font-medium text-primary">Why reminders can be late</Text>
+      <ChevronDown size={16} color={colors.primary} />
+    </Pressable>
+    {help && <View className="gap-1">{HELP_STEPS.map((step, index) => <Text key={step} className="text-sm text-muted-foreground">{`${index + 1}. ${step}`}</Text>)}</View>}
   </View>;
 }
