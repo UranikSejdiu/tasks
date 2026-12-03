@@ -1,6 +1,6 @@
 import { Text, TextInput } from "../ui/Typography";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Linking, Modal, Pressable, ScrollView, Switch, View } from "react-native";
+import { Linking, Modal, Pressable, ScrollView, Switch, View, type TextInputInstance } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useThemeColors, useThemeVariables } from "../../lib/theme";
@@ -63,6 +63,9 @@ export function TaskEditor({ task, initialDate = null, onSave, onClose, onDelete
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ message: string; openSettings?: boolean } | null>(null);
   const [discard, setDiscard] = useState(false);
+  // Field errors sit at the field; the footer only reports what has no field of its own.
+  const [nameError, setNameError] = useState<string | null>(null);
+  const nameRef = useRef<TextInputInstance>(null);
   const initialSnapshot = useRef(JSON.stringify([task?.title ?? "", task?.notes ?? "", task ? task.due_date : initialDate,
     task?.repeat ?? "none", task?.reminder_time ?? null]));
   const busyRef = useRef(false);
@@ -94,15 +97,22 @@ export function TaskEditor({ task, initialDate = null, onSave, onClose, onDelete
       if (result === "granted") setReminder(true);
       else setError(result === "denied"
         ? { message: "Notifications are disabled. Enable them in your device settings to use reminders.", openSettings: true }
-        : { message: "Reminders require a new native build of Tasks. You can still save and use tasks." });
+        : { message: "Reminders aren’t available in this version of Tasks. You can still save tasks." });
     } catch {
-      if (mountedRef.current) setError({ message: "Tasks are saved, but reminders could not be updated. Open Tasks again to retry." });
+      if (mountedRef.current) setError({ message: "Couldn’t turn on reminders. Try again." });
     } finally { busyRef.current = false; if (mountedRef.current) setBusy(false); }
   };
   const save = async () => {
     if (busyRef.current) return;
     const input: TaskInput = { title: title.trim(), notes: notes.trim(), due_date: dueDate, repeat, reminder_time: reminder ? time.trim() : null };
-    if (!isTaskInput(input)) { setError({ message: "Enter a task name and check the date, repeat, and reminder settings." }); return; }
+    if (!input.title) {
+      setNameError("Enter a task name");
+      setError(null);
+      nameRef.current?.focus();
+      return;
+    }
+    setNameError(null);
+    if (!isTaskInput(input)) { setError({ message: reminder ? "Enter the reminder time as hours and minutes, for example 09:00." : "Check the date and repeat settings." }); return; }
     const reminderDate = taskReminderDate(input);
     if (reminderDate && reminderDate.getTime() <= Date.now() && !(task && task.due_date === dueDate && task.reminder_time === input.reminder_time)) { setError({ message: "Choose a future date and time for the reminder." }); return; }
     if (dueDate && dueDate < taskDateKey() && dueDate !== task?.due_date) {
@@ -125,13 +135,17 @@ export function TaskEditor({ task, initialDate = null, onSave, onClose, onDelete
   tomorrowDate.setDate(tomorrowDate.getDate() + 1);
   const tomorrow = taskDateKey(tomorrowDate);
   const clock = reminderClock();
+  // Same wording as the task menu: deleting the one open occurrence ends a repeat.
+  const deleteLabel = task && !task.completed_at && task.repeat !== "none" && task.due_date ? "Delete series" : "Delete";
   const selectedRepeat = REPEATS.find(option => option.value === repeat)!.label;
   return (
     <><TaskFormDialog title={task ? "Edit task" : "Add task"} busy={busy} onClose={close}>
         <ScrollView className="min-h-0 grow-0 shrink" contentContainerClassName="gap-3 px-4 pb-4" keyboardShouldPersistTaps="handled">
           <View className={sectionClass}><Text accessibilityRole="header" className={labelClass}>Task name</Text>
-            <TextInput value={title} onChangeText={setTitle} editable={!busy} maxLength={200} autoFocus={!task}
-              placeholder="What needs to be done?" placeholderTextColor={colors.mutedForeground} accessibilityLabel="Task name" className={inputClass} />
+            <TextInput ref={nameRef} value={title} onChangeText={(value) => { setTitle(value); if (nameError && value.trim()) setNameError(null); }} editable={!busy} maxLength={200} autoFocus={!task}
+              placeholder="What needs to be done?" placeholderTextColor={colors.mutedForeground} accessibilityLabel="Task name"
+              accessibilityHint={nameError ?? undefined} className={cn(inputClass, nameError && "border-destructive")} />
+            {nameError && <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" className="text-sm text-destructive">{nameError}</Text>}
           </View>
           <View className={cn(sectionClass, "gap-3")}>
             <Text accessibilityRole="header" className="text-label-large font-semibold text-foreground">Schedule</Text>
@@ -193,7 +207,7 @@ export function TaskEditor({ task, initialDate = null, onSave, onClose, onDelete
               void Linking.openSettings().catch(() => { if (mountedRef.current) setError({ message: "Couldn’t update reminder settings.", openSettings: true }); });
             }} />}
           <View className="flex-row flex-wrap items-center gap-2">
-            {task && onDelete && <Pressable accessibilityRole="button" accessibilityLabel="Delete task?" disabled={busy} className="mr-auto min-h-[48px] justify-center rounded-full px-2 active:opacity-70 disabled:opacity-50" onPress={onDelete}><Text className="text-label-large font-semibold text-destructive">Delete</Text></Pressable>}
+            {task && onDelete && <Pressable accessibilityRole="button" accessibilityLabel={deleteLabel === "Delete" ? "Delete task" : deleteLabel} disabled={busy} className="mr-auto min-h-[48px] justify-center rounded-full px-2 active:opacity-70 disabled:opacity-50" onPress={onDelete}><Text className="text-label-large font-semibold text-destructive">{deleteLabel}</Text></Pressable>}
             <Button className="min-w-[72px] flex-1" variant="text" label="Cancel" disabled={busy} onPress={close} />
             <Button className="min-w-[72px] flex-1" label="Save" busy={busy} onPress={() => void save()} /></View>
         </View>

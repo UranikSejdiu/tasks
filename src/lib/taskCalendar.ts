@@ -5,6 +5,12 @@ export function localTaskDate(key: string): Date {
   return new Date(`${key}T12:00:00`);
 }
 
+/** Weekday names in the device locale, Monday first like every calendar grid in the app. */
+export function weekdayLabels(format: "narrow" | "short"): string[] {
+  // 1 January 2024 is a Monday.
+  return Array.from({ length: 7 }, (_, index) => new Date(2024, 0, 1 + index).toLocaleDateString(undefined, { weekday: format }));
+}
+
 export function calendarDays(month: string, selected: string, week: boolean): string[] {
   const start = localTaskDate(week ? selected : month);
   if (!week) start.setDate(1);

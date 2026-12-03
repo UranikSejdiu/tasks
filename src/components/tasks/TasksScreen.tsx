@@ -73,7 +73,7 @@ export function TasksScreen({ mode = "overview" }: { mode?: Mode }) {
   const listRef = useRef<FlatList<Task>>(null);
   const days = useMemo(() => calendarDays(month, selectedDate, week), [month, selectedDate, week]);
   const query = useMemo<TaskPageOptions>(() => ({ today, filter: mode === "calendar" ? showDone ? "all" : "active" : filter,
-    ...(mode === "calendar" ? { date: selectedDate } : { search: debouncedSearch }) }), [today, mode, showDone, filter, selectedDate, debouncedSearch]);
+    ...(mode === "calendar" ? { date: selectedDate, ...(selectedDate === today ? { includeOverdue: true } : {}) } : { search: debouncedSearch }) }), [today, mode, showDone, filter, selectedDate, debouncedSearch]);
 
   useEffect(() => { const timer = setTimeout(() => setDebouncedSearch(search), 220); return () => clearTimeout(timer); }, [search]);
   const refresh = useCallback(async () => {
@@ -89,7 +89,7 @@ export function TasksScreen({ mode = "overview" }: { mode?: Mode }) {
       const [result, overview, calendarCounts, target] = await Promise.all([
         loadTasksPage({ ...query, today: actualToday }),
         mode === "overview" ? loadTaskOverview(actualToday) : EMPTY_COUNTS,
-        mode === "calendar" ? loadTaskDayCounts(eligibleDays[0], eligibleDays[eligibleDays.length - 1]) : Promise.resolve({}),
+        mode === "calendar" ? loadTaskDayCounts(eligibleDays[0], eligibleDays[eligibleDays.length - 1], actualToday) : Promise.resolve({}),
         targetId === null ? Promise.resolve(undefined) : loadTask(targetId),
       ]);
       if (!focused.current || request !== sequence.current) return;
@@ -101,7 +101,7 @@ export function TasksScreen({ mode = "overview" }: { mode?: Mode }) {
       page.current = { offset: result.nextOffset, hasMore: result.hasMore, loading: false };
       if (targetId !== null && targetId === reminderId.current) setReminder(target ?? null);
     } catch {
-      if (focused.current && request === sequence.current) { setFailed(true); toast.error("Failed to load data."); }
+      if (focused.current && request === sequence.current) { setFailed(true); toast.error("Couldn’t load your tasks. Try again.", actionErrorOptions); }
     } finally {
       if (focused.current && request === sequence.current) { page.current.loading = false; setLoading(false); }
     }
@@ -145,7 +145,7 @@ export function TasksScreen({ mode = "overview" }: { mode?: Mode }) {
         reminderId.current = target?.id ?? null; setReminder(target ?? null);
         if (!target) toast.error("This task no longer exists.", actionErrorOptions);
         router.setParams({ taskId: undefined });
-      } catch { if (active) toast.error("Failed to load data."); }
+      } catch { if (active) toast.error("Couldn’t open the task from the reminder. Try again.", actionErrorOptions); }
     })();
     return () => { active = false; };
   }, [taskId, router]);
@@ -259,7 +259,10 @@ export function TasksScreen({ mode = "overview" }: { mode?: Mode }) {
   const series = deletion !== null && !deletion.completed_at && deletion.repeat !== "none" && deletion.due_date !== null;
   const closeDeletion = (task: Task) => () => { if (editor?.task?.id === task.id) setEditor(null); setDeletion(null); };
   const emptyToday = mode === "overview" && filter === "today" && !search.trim() && !debouncedSearch.trim();
-  const empty = loading ? <ActivityIndicator color={colors.primary} accessibilityLabel="Loading tasks" className="my-8" />
+  // Placeholder cards keep the list's shape while loading, so nothing jumps when tasks arrive.
+  const empty = loading ? <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading tasks">
+      {[0, 1, 2].map(index => <View key={index} className="mb-2 h-[60px] rounded-[24px] border border-border bg-surface-container" />)}
+    </View>
     : failed ? <View className="items-center gap-3 py-8"><Text className="text-sm text-destructive">Could not load your tasks.</Text><Button label="Retry" onPress={() => void refresh()} /></View>
     : reminder && tasks.length > 0 ? undefined
     : <View className="items-center gap-3 rounded-[24px] border border-border bg-surface px-4 py-8">
@@ -275,8 +278,8 @@ export function TasksScreen({ mode = "overview" }: { mode?: Mode }) {
     </View></View>
     {editor && <TaskEditor task={editor.task} initialDate={mode === "calendar" ? selectedDate : today} onSave={save} onClose={() => setEditor(null)} onDelete={editor.task ? () => setDeletion(editor.task!) : undefined} />}
     <ConfirmDialog visible={deletion !== null} destructive title={series ? "Delete repeating task?" : "Delete task?"}
-      message={series ? `Delete series removes “${deletion?.title ?? ""}” and no more ${deletion?.repeat ?? ""} occurrences will be created. Completed occurrences stay in your history. To keep the series and only skip this date, choose Skip this occurrence.`
-        : deletion?.completed_at && deletion.repeat !== "none" ? `Delete this completed occurrence of “${deletion.title}”? The repeating task continues.` : `Delete “${deletion?.title ?? ""}”?`}
+      message={series ? `“${deletion?.title ?? ""}” will be removed and no more ${deletion?.repeat ?? ""} occurrences will be created. Completed occurrences stay in your history. To keep the series, choose Skip this occurrence.`
+        : deletion?.completed_at && deletion.repeat !== "none" ? `This completed occurrence of “${deletion.title}” will be removed. The repeating task continues.` : `“${deletion?.title ?? ""}” will be removed. This can’t be undone.`}
       confirmLabel={series ? "Delete series" : "Delete"} onClose={() => setDeletion(null)}
       secondaryLabel={series ? "Skip this occurrence" : undefined}
       onSecondary={series && deletion ? () => skipTask(deletion, closeDeletion(deletion)) : undefined}

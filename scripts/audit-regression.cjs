@@ -277,6 +277,7 @@ const plain = value => JSON.parse(JSON.stringify(value));
     const taskContext = { tasks, reminders, events: load(path.join(root, 'src/lib/taskEvents.ts')), scheduled, notificationState };
     await require('./task-occurrence-regression.cjs')(taskContext);
     await require('./reminder-action-regression.cjs')(taskContext);
+    await require('./task-agenda-regression.cjs')({ tasks, calendar: load(path.join(root, 'src/lib/taskCalendar.ts')) });
     await backup.importBackup(json);
     await reminders.syncTaskReminders('Task reminders');
     assert.equal(scheduled.size, 1, 'Restoring after the occurrence and action checks leaves only the imported reminder');
@@ -288,6 +289,7 @@ const plain = value => JSON.parse(JSON.stringify(value));
   assert.equal(backup.hasSafetyBackup(), true);
   await backup.restoreSafetyBackup();
   assert.deepEqual(plain((await backup.buildBackupEnvelope()).tables), before);
+  assert.equal(backup.hasSafetyBackup(), false, 'Undo import is offered once; the copy matches the restored records');
   // Another device / fresh install reads the exact JSON saved through the document provider.
   await backup.importBackup(files.get(folder));
   assert.deepEqual(plain((await backup.buildBackupEnvelope()).tables), before);

@@ -28,13 +28,16 @@ uses a transparent background and keeps the mark inside Android's safe area.
 
 ## Task screens
 
-Today shows overdue and due tasks, summary filters, and task search.
-Calendar offers month/week selection and the selected day's agenda. Tasks
+Tasks shows overdue and due tasks, summary filters, and task search.
+Calendar offers month/week selection (weeks start on Monday) and the selected
+day's agenda; today's agenda also lists overdue tasks. Tasks
 appear together without lists or priority. Older list/priority metadata stays
 in backups for compatibility. The plus button inside the task heading uses the
 selected calendar date or today. Completing a task offers Undo, with safe
-handling for recurring occurrences that have already been edited.
-The bottom bar contains Today, Calendar, and Settings.
+handling for recurring occurrences that have already been edited. Repeating
+tasks can skip one occurrence instead of deleting the series. Reminders offer
+Done and Snooze 10 min; both open the app, which applies the action on start.
+The bottom bar contains Tasks, Calendar, and Settings.
 
 Task rows are virtualized and loaded in pages. Calendar dots and overview
 counts use SQLite aggregates instead of loading the full task history.
@@ -49,7 +52,8 @@ choose Settings → Backup & restore → Import, select that file, review counts
 and confirm. The same Hub file can be used for all three standalone apps.
 Only this app's tables are copied, preserving IDs, timestamps, ordering, and
 relationships. Import replaces current records after saving a recovery copy;
-it does not merge later edits or sync with Hub.
+it does not merge later edits or sync with Hub. Settings offers Undo last import
+until that copy is used or replaced by the next import.
 
 Check all records and tap Export to save a new backup before
 uninstalling Hub. Hub is retired and is not needed after transfer. Android does not automatically move private data between

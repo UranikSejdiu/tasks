@@ -18,7 +18,7 @@ const REMINDER_ISSUES: Record<TaskReminderIssue, string> = {
   notifications: "Notifications are off",
   channel: "Task reminders are off",
   battery: "Background activity is restricted",
-  alarms: "Exact alarms are off · Reminder may be late",
+  alarms: "On-time reminders are off · Reminder may be late",
 };
 
 export const TaskCard = memo(function TaskCard({ task, today, now, reminderIssue, busy, onToggle, onEdit, onDelete, onMove, onSkip, expanded = false, agenda = false }: {
@@ -36,7 +36,8 @@ export const TaskCard = memo(function TaskCard({ task, today, now, reminderIssue
   const date = task.due_date ? task.due_date === today ? "Today" : localTaskDate(task.due_date).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : null;
   const reminder = upcomingTaskReminder(task, now);
   const reminderTime = reminder && task.reminder_time ? formatReminderTime(task.reminder_time) : null;
-  const dateLabel = reminderTime ? `${agenda || !date ? "" : `${date} · `}Reminder ${reminderTime}` : agenda ? null : date;
+  // The agenda omits its own day, but an overdue task keeps its date there.
+  const dateLabel = reminderTime ? `${agenda || !date ? "" : `${date} · `}Reminder ${reminderTime}` : agenda && !overdue ? null : date;
   const dateOnRight = !agenda && !expanded && !reminderTime && task.repeat === "none" && Boolean(date);
   return <View className={cn(
     agenda ? "border-b border-border py-1" : "mb-2 rounded-[24px] border border-border px-1 py-1.5",
@@ -44,8 +45,9 @@ export const TaskCard = memo(function TaskCard({ task, today, now, reminderIssue
   )}>
     <View className="min-h-[48px] flex-row items-center">
       <Checkbox checked={completed} disabled={busy} onPress={() => onToggle(task)} accessibilityLabel={completed ? `Reopen ${task.title}` : `Complete ${task.title}`} />
-      <Pressable onPress={() => { if (!completed) onEdit(task); else open(); }} onLongPress={open} disabled={busy}
-        accessibilityRole="button" accessibilityLabel={completed ? `${task.title}, completed, task options` : `Edit ${task.title}`}
+      {/* A tap edits an open task; a completed task has nothing to edit, so only long press and ⋯ open its options. */}
+      <Pressable onPress={completed ? undefined : () => onEdit(task)} onLongPress={open} disabled={busy}
+        accessibilityRole={completed ? undefined : "button"} accessibilityLabel={completed ? `${task.title}, completed` : `Edit ${task.title}`}
         accessibilityHint={dateOnRight && date ? `${overdue ? "Overdue, " : "Due "}${date}` : undefined}
         className="min-h-[48px] min-w-0 flex-1 justify-center py-1 active:opacity-70">
         <View className="flex-row items-center justify-between gap-2">

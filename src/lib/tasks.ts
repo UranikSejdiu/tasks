@@ -11,6 +11,8 @@ export interface TaskPageOptions {
   offset?: number;
   limit?: number;
   date?: string;
+  /** With date: also list open tasks due before it, so overdue work shows on today's agenda. */
+  includeOverdue?: boolean;
 }
 
 export async function loadTask(id: number): Promise<Task | undefined> {
@@ -18,10 +20,10 @@ export async function loadTask(id: number): Promise<Task | undefined> {
 }
 
 /** Filter before pagination so every page contains only matching tasks. */
-export async function loadTasksPage({ filter, today, search = "", offset = 0, limit = 40, date }: TaskPageOptions) {
+export async function loadTasksPage({ filter, today, search = "", offset = 0, limit = 40, date, includeOverdue = false }: TaskPageOptions) {
   if (!isTaskDate(today) ||
       !["all", "active", "today", "upcoming", "overdue", "undated", "completed"].includes(filter) ||
-      (date !== undefined && !isTaskDate(date)) ||
+      (date !== undefined && !isTaskDate(date)) || (includeOverdue && date === undefined) ||
       !Number.isSafeInteger(offset) || offset < 0 || !Number.isInteger(limit) || limit < 1 || limit > 100) throw new Error("Invalid task page");
   const where = [filter === "all" ? "1 = 1" : filter === "completed" ? "completed_at IS NOT NULL" : "completed_at IS NULL"];
   const values: (string | number)[] = [];
@@ -29,7 +31,8 @@ export async function loadTasksPage({ filter, today, search = "", offset = 0, li
     where.push(`due_date ${filter === "today" ? "<=" : filter === "overdue" ? "<" : ">"} ?`);
     values.push(today);
   } else if (filter === "undated") where.push("due_date IS NULL");
-  if (date !== undefined) { where.push("due_date = ?"); values.push(date); }
+  if (date !== undefined && includeOverdue) { where.push("(due_date = ? OR (completed_at IS NULL AND due_date < ?))"); values.push(date, date); }
+  else if (date !== undefined) { where.push("due_date = ?"); values.push(date); }
   if (search.trim()) {
     where.push("(title LIKE ? ESCAPE '\\' OR notes LIKE ? ESCAPE '\\')");
     const pattern = `%${search.trim().replace(/[\\%_]/g, "\\$&")}%`;
@@ -52,11 +55,17 @@ export async function loadTaskOverview(today = taskDateKey()): Promise<TaskOverv
     ?? { today: 0, upcoming: 0, overdue: 0, completed: 0, open: 0 };
 }
 
-export async function loadTaskDayCounts(start: string, end: string): Promise<Record<string, number>> {
-  if (!isTaskDate(start) || !isTaskDate(end) || start > end) throw new Error("Invalid calendar range");
+/** Open tasks per day. With overdueOn, tasks due before that day count on it, as on its agenda. */
+export async function loadTaskDayCounts(start: string, end: string, overdueOn?: string): Promise<Record<string, number>> {
+  if (!isTaskDate(start) || !isTaskDate(end) || start > end || (overdueOn !== undefined && !isTaskDate(overdueOn))) throw new Error("Invalid calendar range");
   const rows = await db.query<{ date: string; count: number }>(`SELECT due_date AS date, COUNT(*) AS count
     FROM tasks WHERE completed_at IS NULL AND due_date >= ? AND due_date <= ? GROUP BY due_date`, [start, end]);
-  return Object.fromEntries(rows.map(row => [row.date, row.count]));
+  const counts: Record<string, number> = Object.fromEntries(rows.map(row => [row.date, row.count]));
+  if (overdueOn !== undefined && overdueOn >= start && overdueOn <= end) {
+    const overdue = await db.get<{ count: number }>("SELECT COUNT(*) AS count FROM tasks WHERE completed_at IS NULL AND due_date < ?", [overdueOn]);
+    if (overdue?.count) counts[overdueOn] = (counts[overdueOn] ?? 0) + overdue.count;
+  }
+  return counts;
 }
 
 /** Load future reminders only. Android must schedule them all without a refill on launch. */

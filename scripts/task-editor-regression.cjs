@@ -127,5 +127,24 @@ module.exports = async function verifyEditor(root, load) {
   assert.ok(denied.error().includes('Couldn’t update reminder settings.'), 'Failure to open settings remains visible');
   assert.equal(denied.button('Open app settings').disabled, false, 'Settings can be retried after a failure');
   assert.equal(denied.nodes(node => node.type === 'Switch')[0].props.value, false, 'Opening settings never assumes permission was granted');
-  console.log('Passed Tasks editor: list/priority removal, date shortcuts, repeat/reminder resets, notes and existing schedules, discard protection, denied permissions, and double-save locking.');
+  // An empty name is reported at the name field, and focus moves there.
+  let focused = 0;
+  const unnamed = editor({ initialDate: '2099-01-01', onSave: async input => saved.push(input), onClose() {} });
+  const savedBefore = saved.length;
+  unnamed.nodes(node => node.type === 'TextInput')[0].props.ref.current = { focus: () => focused++ };
+  unnamed.button('Save').onPress(); unnamed.render();
+  assert.equal(saved.length, savedBefore, 'A task without a name is not saved');
+  assert.deepEqual(unnamed.error(), ['Enter a task name'], 'Only the field error is shown, not a combined message');
+  assert.equal(focused, 1, 'Focus moves to the task name');
+  assert.equal(unnamed.input('Task name').accessibilityHint, 'Enter a task name');
+  unnamed.input('Task name').onChangeText('Named'); unnamed.render();
+  assert.deepEqual(unnamed.error(), [], 'Typing a name clears the field error');
+
+  // The editor's delete wording matches the task menu.
+  const series = editor({ task, onSave() {}, onClose() {}, onDelete() {} });
+  const seriesDelete = series.nodes(node => node.type === 'Pressable' && node.props.accessibilityLabel === 'Delete series');
+  assert.equal(seriesDelete.length, 1, 'An open repeating task offers Delete series');
+  const single = editor({ task: { ...task, repeat: 'none' }, onSave() {}, onClose() {}, onDelete() {} });
+  assert.equal(single.nodes(node => node.type === 'Pressable' && node.props.accessibilityLabel === 'Delete task').length, 1, 'A one-off task offers Delete task, without a question mark');
+  console.log('Passed Tasks editor: field-level name error with focus, delete wording, list/priority removal, date shortcuts, repeat/reminder resets, notes and existing schedules, discard protection, denied permissions, and double-save locking.');
 };

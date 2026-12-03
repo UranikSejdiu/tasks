@@ -5,7 +5,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, Plus } from "../AppIcons";
 import { AnchoredMenu, useAnchoredMenu } from "../ui/AnchoredMenu";
 import { IconButton } from "../ui/Button";
 import type { TaskFilter, TaskOverview } from "../../lib/tasks";
-import { localTaskDate } from "../../lib/taskCalendar";
+import { localTaskDate, weekdayLabels } from "../../lib/taskCalendar";
 import { isTaskDate } from "../../lib/taskDates";
 import { useThemeColors } from "../../lib/theme";
 import { cn } from "../../lib/utils";
@@ -70,7 +70,7 @@ export const TaskCalendar = memo(function TaskCalendar({ days, month, selected, 
     </View>
     <View>
       <View className="flex-row">
-        {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(day => <View key={day} className="flex-1 items-center py-1">
+        {weekdayLabels("short").map((day, index) => <View key={index} className="flex-1 items-center py-1">
           <Text className="text-label-medium text-muted-foreground">{day}</Text>
         </View>)}
       </View>

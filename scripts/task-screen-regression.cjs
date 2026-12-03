@@ -67,6 +67,8 @@ module.exports = async function verifyScreen(root, load) {
   assert.equal(requests.length, 1, 'A past day cannot become the agenda date');
   nodes('TaskCalendar')[0].props.onSelect(tomorrow); render(); await flush();
   assert.equal(requests.length, 2); assert.equal(requests[1].options.date, tomorrow);
+  assert.equal(requests[0].options.includeOverdue, true, "Today's agenda includes overdue tasks");
+  assert.equal(requests[1].options.includeOverdue, undefined, 'Other days list only their own tasks');
   requests[1].resolve({ tasks: [task(2)], nextOffset: 1, hasMore: true }); await flush(); render();
   assert.equal(nodes('FlatList')[0].props.renderItem({ item: task(2) }).props.reminderIssue, 'notifications');
   requests[0].resolve({ tasks: [task(1)], nextOffset: 1, hasMore: true }); await flush(); render();

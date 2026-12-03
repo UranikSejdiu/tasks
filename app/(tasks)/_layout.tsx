@@ -7,7 +7,7 @@ import { NavigationBar } from "../../src/components/NavigationBar";
 import { useThemeColors } from "../../src/lib/theme";
 
 const TASK_TABS = [
-  { id: "index", href: "/(tasks)", label: "Today", icon: CheckSquare },
+  { id: "index", href: "/(tasks)", label: "Tasks", icon: CheckSquare },
   { id: "calendar", href: "/(tasks)/calendar", label: "Calendar", icon: CalendarDays },
   { id: "settings", href: "/(tasks)/settings", label: "Settings", icon: Settings },
 ] as const;
@@ -58,7 +58,7 @@ export default function TasksLayout() {
           }}
         />
       )}>
-      <Tabs.Screen name="index" options={{ title: "Today" }} />
+      <Tabs.Screen name="index" options={{ title: "Tasks" }} />
       <Tabs.Screen name="calendar" options={{ title: "Calendar" }} />
       <Tabs.Screen name="lists" options={{ href: null }} />
       <Tabs.Screen name="settings" options={{ title: "Settings" }} />

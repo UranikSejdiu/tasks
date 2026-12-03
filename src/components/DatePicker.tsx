@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChevronLeft, ChevronRight } from "./AppIcons";
 import { useThemeColors, useThemeVariables } from "../lib/theme";
 import { taskDateKey } from "../lib/taskDates";
+import { weekdayLabels } from "../lib/taskCalendar";
 import { cn } from "../lib/utils";
 
 export interface DatePickerProps {
@@ -37,16 +38,12 @@ export function DatePicker({ minimumDate, value, onChange, onClose, mode = "date
 
   // Dates follow the device locale; interface text stays English.
   const locale = undefined;
-
-  const weekdays = useMemo(() => {
-    return Array.from({ length: 7 }, (_, i) =>
-      new Date(2024, 0, i).toLocaleDateString(locale, { weekday: "narrow" })
-    );
-  }, [locale]);
+  // Monday first, the same as the Calendar tab.
+  const weekdays = useMemo(() => weekdayLabels("narrow"), []);
 
   const days = useMemo(() => {
     const first = new Date(display.getFullYear(), display.getMonth(), 1);
-    const startDay = first.getDay();
+    const startDay = (first.getDay() + 6) % 7;
     const daysInMonth = new Date(
       display.getFullYear(),
       display.getMonth() + 1,
