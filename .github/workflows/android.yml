@@ -1,5 +1,8 @@
 name: Android
 on:
+  push:
+    branches: [main]
+    paths: [app.json, package.json]
   workflow_dispatch:
     inputs:
       publish:
@@ -12,7 +15,40 @@ concurrency:
   group: android-release
   cancel-in-progress: false
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.plan.outputs.build }}
+      publish: ${{ steps.plan.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Decide whether this version needs a release
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          PUBLISH_INPUT: ${{ inputs.publish }}
+        run: |
+          set -eu
+          tag="$(GITHUB_OUTPUT= node scripts/release-identity.cjs | cut -d' ' -f1)"
+          if [ "$EVENT" = workflow_dispatch ]; then
+            build=true
+            publish="$PUBLISH_INPUT"
+          elif git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "::notice::$tag is already released. Bump the version to publish a new release."
+            build=false
+            publish=false
+          else
+            echo "::notice::New version $tag will be built and published."
+            build=true
+            publish=true
+          fi
+          printf 'build=%s\npublish=%s\n' "$build" "$publish" >> "$GITHUB_OUTPUT"
   build:
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     outputs:
@@ -29,7 +65,7 @@ jobs:
       - name: Check app identity and version
         id: identity
         env:
-          PUBLISH: ${{ inputs.publish }}
+          PUBLISH: ${{ needs.plan.outputs.publish }}
         run: node scripts/release-identity.cjs
       - run: npm ci --prefer-offline --include=dev
       - run: npm run validate
@@ -79,7 +115,35 @@ jobs:
           mkdir -p credentials
           printf '%s' "$STORE" | base64 --decode > credentials/release-keystore.jks
           printf 'STORE_PASSWORD=%s\nKEY_ALIAS=%s\nKEY_PASSWORD=%s\n' "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > credentials/keystore.properties
+      - name: Install ccache
+        run: command -v ccache || { sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ccache; }
+      - name: Restore the native compile cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ccache-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: ccache-${{ runner.os }}-
       - run: npm run build:apk
+        env:
+          # CMake puts ccache in front of every C/C++ compile, including the
+          # native code of libraries, so unchanged code is not compiled again.
+          CMAKE_C_COMPILER_LAUNCHER: ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
+          CCACHE_DIR: ${{ runner.temp }}/ccache
+          CCACHE_BASEDIR: ${{ github.workspace }}
+          CCACHE_MAXSIZE: 2G
+          CCACHE_SLOPPINESS: include_file_mtime,include_file_ctime,time_macros
+      - name: Show native compile cache use
+        if: always()
+        env:
+          CCACHE_DIR: ${{ runner.temp }}/ccache
+        run: ccache --show-stats || true
+      - name: Save the native compile cache
+        if: success() && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ccache-${{ runner.os }}-${{ github.run_id }}
       - uses: actions/upload-artifact@v4
         with:
           name: signed-apk
@@ -87,8 +151,8 @@ jobs:
           if-no-files-found: error
           compression-level: 0
   publish:
-    if: inputs.publish && github.ref == 'refs/heads/main'
-    needs: build
+    if: needs.plan.outputs.publish == 'true' && github.ref == 'refs/heads/main'
+    needs: [plan, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
