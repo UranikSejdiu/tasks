@@ -97,10 +97,17 @@ export function ReminderSetup() {
             onPress={() => { void change(option.kind, !option.enabled); }} />}
         </View>;
       })}
+      {/* Same row shape as the status rows above, so every setting reads the same way. */}
+      {status.notifications !== null && Number(Platform.Version) >= 26 && (
+        <View className="min-h-[56px] flex-row items-center justify-between gap-3 border-t border-border/60 py-1">
+          <View className="min-w-0 flex-1">
+            <Text className="text-body-medium text-foreground">Sound & vibration</Text>
+            <Text className="text-label-medium text-muted-foreground">How reminders alert you</Text>
+          </View>
+          <Button testID="sound-settings" label="Android settings" accessibilityLabel="Reminder sound and vibration in Android" variant="secondary" disabled={busy} onPress={() => { void change("channel"); }} />
+        </View>
+      )}
     </View>
-    {status.notifications !== null && Number(Platform.Version) >= 26 && (
-      <Button label="Sound & vibration" accessibilityLabel="Reminder sound and vibration in Android" variant="secondary" disabled={busy} onPress={() => { void change("channel"); }} />
-    )}
     {unavailable && <Text className="text-xs text-muted-foreground">Reminders aren’t available in this version of Tasks.</Text>}
     <Pressable accessibilityRole="button" accessibilityState={{ expanded: help }} onPress={() => setHelp(value => !value)}
       className="min-h-[48px] flex-row items-center justify-between gap-2 active:opacity-70">

@@ -84,7 +84,7 @@ module.exports = async function verifyReminderSetup(root) {
     assert.equal(h.switch(notifications).value,true,'Cancelling Android settings preserves the real on state');
     h.settings(kind=>{if(kind==='notifications')h.env.notifications=false;});
     h.change(notifications,false);await h.settle();assert.equal(h.switch(notifications).value,false);
-    h.nodes('Button').find(n=>n.props.label==='Sound & vibration').props.onPress();await h.settle();
+    h.nodes('Button').find(n=>n.props.testID==='sound-settings').props.onPress();await h.settle();
     assert.equal(h.opened.at(-1),'channel');
     h.dispose();
   }
@@ -116,7 +116,7 @@ module.exports = async function verifyReminderSetup(root) {
     const legacy=fixture({version:30,access:{exactAlarms:true,batteryUnrestricted:false}});await legacy.settle();
     assert.equal(legacy.switch(alarms).value,true);assert.equal(legacy.switch(alarms).disabled,true,'Older Android has no exact-alarm permission to toggle');legacy.dispose();
     const preChannel=fixture({version:25});await preChannel.settle();
-    assert.ok(!preChannel.nodes('Button').some(n=>n.props.label==='Sound & vibration'),'Android 7 has no channel settings page');preChannel.dispose();
+    assert.ok(!preChannel.nodes('Button').some(n=>n.props.testID==='sound-settings'),'Android 7 has no channel settings page');preChannel.dispose();
   }
   {
     // Loading, read failure with retry, and in-context help.

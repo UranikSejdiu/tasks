@@ -3,7 +3,7 @@ import { View, Platform } from "react-native";
 import { Download, RefreshCw } from "./AppIcons";
 import { Button } from "./ui/Button";
 import { useUpdate } from "../lib/UpdateContext";
-import { openInstallSettings } from "../lib/updater";
+import { checkErrorMessage, openInstallSettings } from "../lib/updater";
 
 export function UpdateCard() {
   const {
@@ -29,7 +29,7 @@ export function UpdateCard() {
 
       {result?.status === "error" ? (
         <Text accessibilityRole="alert" className="text-xs text-muted-foreground">
-          {result.cachedLatest ? "Could not check now. Showing the update found during the last successful check." : "Failed to check for updates"}
+          {checkErrorMessage(result)}
         </Text>
       ) : result?.status === "up-to-date" ? (
         <Text className="text-xs text-muted-foreground">You&apos;re up to date</Text>

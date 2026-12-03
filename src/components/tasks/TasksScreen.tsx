@@ -1,6 +1,6 @@
 import { actionErrorOptions } from "../../lib/actionErrorOptions";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, AppState, FlatList, Pressable, View, type ListRenderItemInfo } from "react-native";
+import { ActivityIndicator, AppState, FlatList, Switch, View, type ListRenderItemInfo } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { toast } from "sonner-native";
 import { Text, TextInput } from "../ui/Typography";
@@ -251,7 +251,13 @@ export function TasksScreen({ mode = "overview" }: { mode?: Mode }) {
     </>}
     {mode === "calendar" && <><TaskCalendar days={days} month={month} selected={selectedDate} today={today} counts={dayCounts} week={week} onWeek={setWeek} onMove={move} onToday={() => selectDay(taskDateKey())} onSelect={selectDay} />
       <AgendaHeading title={localTaskDate(selectedDate).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" })} onAdd={() => setEditor({})} disabled={busy} />
-      <Pressable accessibilityRole="button" accessibilityState={{ selected: showDone }} onPress={() => setShowDone(value => !value)} className="mb-2 min-h-[48px] self-start justify-center rounded-full active:opacity-70"><Text className="text-label-large font-medium text-muted-foreground">{showDone ? "Hide" : "Show"} completed tasks</Text></Pressable>
+      {/* A switch shows this is an on/off view setting, not a one-time action. */}
+      <View className="mb-2 min-h-[48px] flex-row items-center gap-2">
+        <Text className="flex-1 text-label-large font-medium text-foreground">Show completed tasks</Text>
+        <Switch value={showDone} onValueChange={setShowDone} hitSlop={9} accessibilityLabel="Show completed tasks"
+          accessibilityState={{ checked: showDone }}
+          trackColor={{ false: colors.muted, true: colors.primary }} thumbColor={showDone ? colors.primaryForeground : colors.outline} />
+      </View>
     </>}
     {reminder && <View className="mb-3 rounded-[24px] border border-outline bg-surface px-3"><View className="flex-row items-center justify-between"><Text className="text-label-large font-semibold text-primary">Task from reminder</Text><IconButton icon={X} accessibilityLabel="Dismiss task from reminder" onPress={() => { reminderId.current = null; setReminder(null); }} /></View><TaskCard task={reminder} today={today} now={reminderNow} reminderIssue={reminderIssue} busy={busy || loading} expanded onMove={moveTask} onSkip={skipFromMenu} onToggle={toggleTask} onEdit={editTask} onDelete={askDelete} /></View>}
   </View>;

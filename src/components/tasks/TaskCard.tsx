@@ -55,10 +55,14 @@ export const TaskCard = memo(function TaskCard({ task, today, now, reminderIssue
         className="min-h-[48px] min-w-0 flex-1 justify-center py-1 active:opacity-70">
         <Text className={`min-w-0 text-base font-semibold ${completed ? "text-muted-foreground line-through" : "text-foreground"}`}>{task.title}</Text>
         {expanded && task.notes ? <Text className="mt-1 text-xs leading-[18px] text-muted-foreground">{task.notes}</Text> : null}
-        {(dateLabel || task.repeat !== "none") && <View className="mt-0.5 flex-row flex-wrap items-center gap-x-2">
+        {(dateLabel || task.repeat !== "none") && <View className="mt-0.5 flex-row flex-wrap items-center gap-x-2 gap-y-1">
+          {/* The palette is monochrome, so overdue gets a filled badge rather than a colour. */}
+          {overdue && <View className="rounded-full bg-foreground px-2 py-px">
+            <Text className="text-[11px] font-semibold text-background">Overdue</Text>
+          </View>}
           {dateLabel && <View className="min-w-0 shrink flex-row items-center gap-1">
-            {reminder ? <Bell size={12} color={colors.mutedForeground} /> : <CalendarDays size={12} color={overdue ? colors.destructive : colors.mutedForeground} />}
-            <Text className={`shrink text-label-medium ${overdue ? "text-destructive" : "text-muted-foreground"}`}>{overdue ? "Overdue · " : ""}{dateLabel}</Text>
+            {reminder ? <Bell size={12} color={colors.mutedForeground} /> : <CalendarDays size={12} color={overdue ? colors.foreground : colors.mutedForeground} />}
+            <Text className={`shrink text-label-medium ${overdue ? "font-semibold text-foreground" : "text-muted-foreground"}`}>{dateLabel}</Text>
           </View>}
           {task.repeat !== "none" && <View className="min-w-0 shrink flex-row items-center gap-1">
             <Repeat size={12} color={colors.mutedForeground} />
