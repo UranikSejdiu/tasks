@@ -8,10 +8,10 @@ import { Button, IconButton } from "../ui/Button";
 import { ConfirmDialog } from "../ConfirmDialog";
 import { Search, X } from "../AppIcons";
 import { calendarDays, localTaskDate, moveCalendarDate } from "../../lib/taskCalendar";
-import { isTaskDate, taskDateKey } from "../../lib/taskDates";
+import { formatTaskDate, isTaskDate, taskDateKey } from "../../lib/taskDates";
 import { subscribeTaskChanges } from "../../lib/taskEvents";
 import { getTaskReminderIssue, upcomingTaskReminder, type TaskReminderIssue } from "../../lib/taskReminders";
-import { moveTaskToTomorrow, completeTask, deleteTask, loadTask, loadTaskDayCounts, loadTaskOverview, loadTasksPage, reopenTask, saveTask, TaskUndoError, type TaskFilter, type TaskOverview, type TaskPageOptions } from "../../lib/tasks";
+import { moveTaskToTomorrow, completeTask, deleteTask, loadTask, loadTaskDayCounts, loadTaskOverview, loadTasksPage, reopenTask, saveTask, skipTaskOccurrence, TaskUndoError, undoSkipTaskOccurrence, type SkippedOccurrence, type TaskFilter, type TaskOverview, type TaskPageOptions } from "../../lib/tasks";
 import type { Task, TaskInput } from "../../types/tasks";
 import { TaskCard } from "./TaskCard";
 import { TaskEditor } from "./TaskEditor";
@@ -187,6 +187,22 @@ export function TasksScreen({ mode = "overview" }: { mode?: Mode }) {
       } } });
     }).catch(error => toast.error(error instanceof TaskUndoError ? "The next occurrence has changed. Reopen or edit that task instead." : "Failed to save data.", actionErrorOptions));
   }, [perform]);
+  // Skipping keeps the series: the one open occurrence moves to its next date.
+  const skipTask = useCallback((task: Task, committed?: () => void) => {
+    let skipped: SkippedOccurrence | undefined;
+    return perform(async () => { skipped = await skipTaskOccurrence(task.id); }, () => {
+      committed?.();
+      setActionError("");
+      const done = skipped;
+      if (!done) return;
+      toast.success(`Skipped. Next occurrence ${formatTaskDate(done.to)}.`, { duration: 8000, action: { label: "Undo", onClick: () => {
+        void perform(() => undoSkipTaskOccurrence(done)).catch(error => toast.error(error instanceof TaskUndoError ? "This task has changed since you skipped it. Edit it instead." : "Failed to save data.", actionErrorOptions));
+      } } });
+    });
+  }, [perform]);
+  const skipFromMenu = useCallback((task: Task) => {
+    void skipTask(task).catch(() => toast.error(`Could not skip "${task.title}". Try again.`, actionErrorOptions));
+  }, [skipTask]);
   const editTask = useCallback((task: Task) => setEditor({ task }), [setEditor]);
   const askDelete = useCallback((task: Task) => setDeletion(task), []);
   const save = (input: TaskInput, id?: number) => perform(async () => { await saveTask(input, id); }, () => setEditor(null));
@@ -203,8 +219,8 @@ export function TasksScreen({ mode = "overview" }: { mode?: Mode }) {
     finally { if (focused.current && request === sequence.current) { page.current.loading = false; setPaging(false); } }
   }, [query]);
   const visible = useMemo(() => failed ? [] : tasks.filter(task => task.id !== reminder?.id), [failed, tasks, reminder]);
-  const renderTask = useCallback(({ item }: ListRenderItemInfo<Task>) => <TaskCard task={item} today={today} now={reminderNow} reminderIssue={reminderIssue} busy={busy || loading} agenda={mode === "calendar"} onMove={moveTask} onToggle={toggleTask} onEdit={editTask} onDelete={askDelete} />,
-    [today, reminderNow, reminderIssue, busy, loading, mode, moveTask, toggleTask, editTask, askDelete]);
+  const renderTask = useCallback(({ item }: ListRenderItemInfo<Task>) => <TaskCard task={item} today={today} now={reminderNow} reminderIssue={reminderIssue} busy={busy || loading} agenda={mode === "calendar"} onMove={moveTask} onSkip={skipFromMenu} onToggle={toggleTask} onEdit={editTask} onDelete={askDelete} />,
+    [today, reminderNow, reminderIssue, busy, loading, mode, moveTask, skipFromMenu, toggleTask, editTask, askDelete]);
   const selectDay = (date: string) => {
     if (date < taskDateKey()) return;
     setSelectedDate(date);
@@ -237,8 +253,11 @@ export function TasksScreen({ mode = "overview" }: { mode?: Mode }) {
       <AgendaHeading title={localTaskDate(selectedDate).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" })} onAdd={() => setEditor({})} disabled={busy} />
       <Pressable accessibilityRole="button" accessibilityState={{ selected: showDone }} onPress={() => setShowDone(value => !value)} className="mb-2 min-h-[48px] self-start justify-center rounded-full active:opacity-70"><Text className="text-label-large font-medium text-muted-foreground">{showDone ? "Hide" : "Show"} completed tasks</Text></Pressable>
     </>}
-    {reminder && <View className="mb-3 rounded-[24px] border border-outline bg-surface px-3"><View className="flex-row items-center justify-between"><Text className="text-label-large font-semibold text-primary">Task from reminder</Text><IconButton icon={X} accessibilityLabel="Dismiss task from reminder" onPress={() => { reminderId.current = null; setReminder(null); }} /></View><TaskCard task={reminder} today={today} now={reminderNow} reminderIssue={reminderIssue} busy={busy || loading} expanded onMove={moveTask} onToggle={toggleTask} onEdit={editTask} onDelete={askDelete} /></View>}
+    {reminder && <View className="mb-3 rounded-[24px] border border-outline bg-surface px-3"><View className="flex-row items-center justify-between"><Text className="text-label-large font-semibold text-primary">Task from reminder</Text><IconButton icon={X} accessibilityLabel="Dismiss task from reminder" onPress={() => { reminderId.current = null; setReminder(null); }} /></View><TaskCard task={reminder} today={today} now={reminderNow} reminderIssue={reminderIssue} busy={busy || loading} expanded onMove={moveTask} onSkip={skipFromMenu} onToggle={toggleTask} onEdit={editTask} onDelete={askDelete} /></View>}
   </View>;
+  // Only one open occurrence exists, so deleting it ends the repeat.
+  const series = deletion !== null && !deletion.completed_at && deletion.repeat !== "none" && deletion.due_date !== null;
+  const closeDeletion = (task: Task) => () => { if (editor?.task?.id === task.id) setEditor(null); setDeletion(null); };
   const emptyToday = mode === "overview" && filter === "today" && !search.trim() && !debouncedSearch.trim();
   const empty = loading ? <ActivityIndicator color={colors.primary} accessibilityLabel="Loading tasks" className="my-8" />
     : failed ? <View className="items-center gap-3 py-8"><Text className="text-sm text-destructive">Could not load your tasks.</Text><Button label="Retry" onPress={() => void refresh()} /></View>
@@ -255,6 +274,12 @@ export function TasksScreen({ mode = "overview" }: { mode?: Mode }) {
           onEndReached={() => { if (!pagingFailed) void loadMore(); }} onEndReachedThreshold={0.3} ListFooterComponent={paging ? <ActivityIndicator color={colors.primary} accessibilityLabel="Loading more tasks" /> : pagingFailed ? <Button label="Retry loading more" onPress={() => void loadMore()} /> : undefined} />
     </View></View>
     {editor && <TaskEditor task={editor.task} initialDate={mode === "calendar" ? selectedDate : today} onSave={save} onClose={() => setEditor(null)} onDelete={editor.task ? () => setDeletion(editor.task!) : undefined} />}
-    <ConfirmDialog visible={deletion !== null} destructive title="Delete task?" message={`Delete “${deletion?.title ?? ""}”? Other occurrences of a recurring task are kept.`} confirmLabel="Delete" onClose={() => setDeletion(null)} onConfirm={async () => { if (deletion) await perform(() => deleteTask(deletion.id), () => { if (editor?.task?.id === deletion.id) setEditor(null); setDeletion(null); }); }} />
+    <ConfirmDialog visible={deletion !== null} destructive title={series ? "Delete repeating task?" : "Delete task?"}
+      message={series ? `Delete series removes “${deletion?.title ?? ""}” and no more ${deletion?.repeat ?? ""} occurrences will be created. Completed occurrences stay in your history. To keep the series and only skip this date, choose Skip this occurrence.`
+        : deletion?.completed_at && deletion.repeat !== "none" ? `Delete this completed occurrence of “${deletion.title}”? The repeating task continues.` : `Delete “${deletion?.title ?? ""}”?`}
+      confirmLabel={series ? "Delete series" : "Delete"} onClose={() => setDeletion(null)}
+      secondaryLabel={series ? "Skip this occurrence" : undefined}
+      onSecondary={series && deletion ? () => skipTask(deletion, closeDeletion(deletion)) : undefined}
+      onConfirm={async () => { if (deletion) await perform(() => deleteTask(deletion.id), closeDeletion(deletion)); }} />
   </>;
 }

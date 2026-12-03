@@ -24,6 +24,7 @@ module.exports = async function verifyScreen(root, load) {
   const task = id => ({ id, title: `Task ${id}`, notes: '', list_id: null, due_date: '2026-10-31', repeat: 'none', reminder_time: null, completed_at: null, priority: 0 });
   const counts = { today: 2, upcoming: 0, overdue: 0, completed: 0, open: 2 };
   let reminderIssue = 'notifications';
+  const skipped = [];
   const mocks = {
     '../../lib/actionErrorOptions': { actionErrorOptions: { duration: Infinity } },
     react: hooks, 'react/jsx-runtime': { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) },
@@ -43,6 +44,7 @@ module.exports = async function verifyScreen(root, load) {
       loadTasksPage: options => new Promise(resolve => requests.push({ options, resolve })), loadTaskOverview: async () => counts,
       loadTaskDayCounts: async () => ({}), loadTask: async id => task(id),
       completeTask() {}, deleteTask() {}, reopenTask() {}, saveTask() {}, TaskUndoError: class extends Error {},
+      skipTaskOccurrence: async id => { skipped.push(id); return { id, from: '2026-10-31', to: '2026-11-07' }; }, undoSkipTaskOccurrence: async () => {},
     },
     './TaskCard': { TaskCard: 'TaskCard' }, './TaskEditor': { TaskEditor: 'TaskEditor' }, '../../lib/theme': { useThemeColors: () => ({}) },
     './TaskDashboard': Object.fromEntries(['AgendaHeading', 'TaskAddButton', 'TaskCalendar', 'TaskFilterBar'].map(key => [key, key])),
@@ -115,7 +117,32 @@ module.exports = async function verifyScreen(root, load) {
   params = { compose: 'next-command' }; render(); render();
   assert.equal(nodes('TaskEditor').length, 1, 'A new Add command still opens the task form');
   nodes('TaskEditor')[0].props.onClose(); render();
+  // Deleting the one open occurrence ends a repeat, so the dialog offers a skip.
+  const series = { ...task(6), repeat: 'weekly' };
+  nodes('FlatList')[0].props.renderItem({ item: series }).props.onDelete(series); render();
+  let dialog = nodes('ConfirmDialog')[0].props;
+  assert.equal(dialog.title, 'Delete repeating task?');
+  assert.equal(dialog.confirmLabel, 'Delete series');
+  assert.equal(dialog.secondaryLabel, 'Skip this occurrence');
+  assert.match(dialog.message, /no more weekly occurrences/);
+  assert.doesNotMatch(dialog.message, /Other occurrences of a recurring task are kept/);
+  void dialog.onSecondary(); await flush(); render();
+  assert.deepEqual(skipped, [6], 'Skip moves the occurrence instead of deleting it');
+  assert.equal(nodes('ConfirmDialog')[0].props.visible, false, 'A successful skip closes the dialog');
+  requests.at(-1).resolve({ tasks: [], nextOffset: 0, hasMore: false }); await flush(); render();
+  const single = task(7);
+  nodes('FlatList')[0].props.renderItem({ item: single }).props.onDelete(single); render();
+  dialog = nodes('ConfirmDialog')[0].props;
+  assert.equal(dialog.confirmLabel, 'Delete');
+  assert.equal(dialog.secondaryLabel, undefined, 'A one-off task has nothing to skip');
+  dialog.onClose(); render();
+  const history = { ...task(8), repeat: 'weekly', completed_at: '2026-10-31 10:00:00' };
+  nodes('FlatList')[0].props.renderItem({ item: history }).props.onDelete(history); render();
+  dialog = nodes('ConfirmDialog')[0].props;
+  assert.equal(dialog.secondaryLabel, undefined);
+  assert.match(dialog.message, /The repeating task continues/, 'Deleting completed history keeps the series');
+  dialog.onClose(); render();
   slots.forEach(slot => slot?.cleanup?.());
   assert.equal(appListener, null); assert.equal(changeListener, null); assert.equal(timers.size, 0);
-  console.log('Passed Tasks screens: stale query protection, selected-date compose, background suspension, resume refresh, reminder deep links, combined task view, legacy list links, and cleanup.');
+  console.log('Passed Tasks screens: stale query protection, selected-date compose, background suspension, resume refresh, reminder deep links, combined task view, legacy list links, repeating-task delete and skip, and cleanup.');
 };

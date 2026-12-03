@@ -21,10 +21,12 @@ const REMINDER_ISSUES: Record<TaskReminderIssue, string> = {
   alarms: "Exact alarms are off · Reminder may be late",
 };
 
-export const TaskCard = memo(function TaskCard({ task, today, now, reminderIssue, busy, onToggle, onEdit, onDelete, onMove, expanded = false, agenda = false }: {
+export const TaskCard = memo(function TaskCard({ task, today, now, reminderIssue, busy, onToggle, onEdit, onDelete, onMove, onSkip, expanded = false, agenda = false }: {
   task: Task; today: string; busy: boolean; expanded?: boolean; agenda?: boolean;
   now: number; reminderIssue: TaskReminderIssue | null;
   onMove: (task: Task) => void;
+  /** Move a repeating task to its next date without completing it. */
+  onSkip?: (task: Task) => void;
   onToggle: (task: Task) => void; onEdit: (task: Task) => void; onDelete: (task: Task) => void;
 }) {
   const colors = useThemeColors();
@@ -78,7 +80,8 @@ export const TaskCard = memo(function TaskCard({ task, today, now, reminderIssue
       ...(!completed ? [{ key: "edit", label: "Edit task", icon: Pencil, onPress: () => onEdit(task) }] : []),
       { key: "toggle", label: completed ? "Reopen" : "Mark complete", icon: completed ? RotateCcw : Check, onPress: () => onToggle(task) },
       ...(!completed ? [{ key: "tomorrow", label: "Move to tomorrow", icon: CalendarDays, onPress: () => onMove(task) }] : []),
-      { key: "delete", label: "Delete", icon: Trash2, destructive: true, onPress: () => onDelete(task) },
+      ...(!completed && onSkip && task.repeat !== "none" && task.due_date ? [{ key: "skip", label: "Skip this occurrence", icon: Repeat, onPress: () => onSkip(task) }] : []),
+      { key: "delete", label: !completed && task.repeat !== "none" && task.due_date ? "Delete series" : "Delete", icon: Trash2, destructive: true, onPress: () => onDelete(task) },
     ]} />
   </View>;
 });

@@ -123,6 +123,37 @@ export async function completeTask(id: number): Promise<void> {
 
 export class TaskUndoError extends Error {}
 
+export interface SkippedOccurrence { id: number; from: string; to: string }
+
+/**
+ * Move the single open occurrence of a repeating task to its next date without
+ * completing it, so the series continues. Uses the completion schedule, so a
+ * late skip also passes missed dates, and keeps the anchor day for month ends.
+ */
+export async function skipTaskOccurrence(id: number, now = new Date()): Promise<SkippedOccurrence> {
+  const skipped = await db.withTransaction(async (tx) => {
+    const task = await tx.get<Task>("SELECT * FROM tasks WHERE id = ?", [id]);
+    if (!task || task.completed_at) throw new Error("This task is no longer open.");
+    if (task.repeat === "none" || !task.due_date) throw new Error("Only repeating tasks can skip an occurrence.");
+    const to = nextTaskDate(task.due_date, task.repeat, task.repeat_day ?? Number(task.due_date.slice(8)), taskDateKey(now));
+    const result = await tx.execute(`UPDATE tasks SET due_date = ?, updated_at = datetime('now')
+      WHERE id = ? AND completed_at IS NULL AND due_date = ?`, [to, id, task.due_date]);
+    if (!result.changes) throw new Error("This task is no longer open.");
+    return { id, from: task.due_date, to };
+  });
+  notifyTaskChanges();
+  return skipped;
+}
+
+/** Undo a skip only while the occurrence is still open on the date it was moved to. */
+export async function undoSkipTaskOccurrence({ id, from, to }: SkippedOccurrence): Promise<void> {
+  if (!isTaskDate(from) || !isTaskDate(to)) throw new Error("Invalid task date");
+  const result = await db.execute(`UPDATE tasks SET due_date = ?, updated_at = datetime('now')
+    WHERE id = ? AND completed_at IS NULL AND due_date = ?`, [from, id, to]);
+  if (!result.changes) throw new TaskUndoError("This occurrence has changed");
+  notifyTaskChanges();
+}
+
 export async function reopenTask(id: number): Promise<void> {
   await db.withTransaction(async (tx) => {
     const task = await tx.get<Task>("SELECT * FROM tasks WHERE id = ?", [id]);

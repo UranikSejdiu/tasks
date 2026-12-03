@@ -17,6 +17,9 @@ interface ConfirmDialogProps {
   destructive?: boolean;
   onClose: () => void;
   onConfirm: () => void | Promise<void>;
+  /** Optional non-destructive alternative shown beside the confirm button. */
+  secondaryLabel?: string;
+  onSecondary?: () => void | Promise<void>;
 }
 
 export function ConfirmDialog({
@@ -29,10 +32,12 @@ export function ConfirmDialog({
   destructive = false,
   onClose,
   onConfirm,
+  secondaryLabel,
+  onSecondary,
 }: ConfirmDialogProps) {
   const themeVariables = useThemeVariables();
   const insets = useSafeAreaInsets();
-  const [isConfirming, setIsConfirming] = useState(false);
+  const [isConfirming, setIsConfirming] = useState<"confirm" | "secondary" | false>(false);
   const [confirmError, setConfirmError] = useState("");
   if (!visible && confirmError) setConfirmError("");
   const confirmingRef = useRef(false);
@@ -44,13 +49,12 @@ export function ConfirmDialog({
   const resolvedConfirmLabel = confirmLabel ?? "Confirm";
   const resolvedCancelLabel = cancelLabel ?? "Cancel";
 
-  const handleConfirm = async () => {
+  const run = async (kind: "confirm" | "secondary", action: () => void | Promise<void>) => {
     if (confirmingRef.current) return;
     confirmingRef.current = true;
-    setIsConfirming(true);
+    setIsConfirming(kind);
     try {
-
-      await onConfirm();
+      await action();
       setConfirmError("");
     } catch {
       setConfirmError("The action failed. Try again.");
@@ -89,9 +93,11 @@ export function ConfirmDialog({
             {(error || confirmError) && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" className="mt-2 text-sm text-destructive">{error || confirmError}</Text>}
 
             <View className="mt-5 flex-row flex-wrap items-center justify-end gap-2">
-              <Button className="max-w-full shrink" label={resolvedCancelLabel} variant="text" disabled={isConfirming} onPress={handleClose} />
+              <Button className="max-w-full shrink" label={resolvedCancelLabel} variant="text" disabled={isConfirming !== false} onPress={handleClose} />
+              {secondaryLabel && onSecondary && <Button className="max-w-full shrink" label={secondaryLabel} variant="secondary"
+                busy={isConfirming === "secondary"} disabled={isConfirming === "confirm"} onPress={() => void run("secondary", onSecondary)} />}
               <Button className="max-w-full shrink" label={resolvedConfirmLabel} variant={destructive ? "destructive" : "primary"}
-                busy={isConfirming} onPress={() => void handleConfirm()} />
+                busy={isConfirming === "confirm"} disabled={isConfirming === "secondary"} onPress={() => void run("confirm", onConfirm)} />
             </View>
           </ScrollView>
         </Pressable>
