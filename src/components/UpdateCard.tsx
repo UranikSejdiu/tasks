@@ -45,7 +45,7 @@ export function UpdateCard() {
       ) : null}
       {result?.checkedAt ? (
         <Text className="text-xs text-muted-foreground">
-          {`Last successful check: ${new Date(result.checkedAt).toLocaleString("en")}`}
+          {`Last successful check: ${new Date(result.checkedAt).toLocaleString()}`}
         </Text>
       ) : null}
 

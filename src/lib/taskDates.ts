@@ -26,8 +26,9 @@ export function isTaskInput(value: unknown): value is TaskInput {
     (input.reminder_time === null || (isTaskTime(input.reminder_time) && input.due_date !== null));
 }
 
+/** Date labels follow the device locale; the interface text stays English. */
 export function formatTaskDate(value: string): string {
-  return new Date(`${value}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  return new Date(`${value}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
 /** Keep the original schedule; skip missed occurrences after a late completion. */

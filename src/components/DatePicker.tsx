@@ -35,7 +35,8 @@ export function DatePicker({ minimumDate, value, onChange, onClose, mode = "date
     ? parseValue(minimumDate)! : page, [page, minimumDate]);
   const atMinimum = mode === "date" && !!minimumDate && taskDateKey(display).slice(0, 7) === minimumDate.slice(0, 7);
 
-  const locale = "en-US";
+  // Dates follow the device locale; interface text stays English.
+  const locale = undefined;
 
   const weekdays = useMemo(() => {
     return Array.from({ length: 7 }, (_, i) =>

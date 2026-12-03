@@ -31,7 +31,7 @@ export const TaskCard = memo(function TaskCard({ task, today, now, reminderIssue
   const { triggerRef, anchor, open, close } = useAnchoredMenu();
   const completed = task.completed_at !== null;
   const overdue = !completed && task.due_date !== null && task.due_date < today;
-  const date = task.due_date ? task.due_date === today ? "Today" : localTaskDate(task.due_date).toLocaleDateString("en", { month: "short", day: "numeric" }) : null;
+  const date = task.due_date ? task.due_date === today ? "Today" : localTaskDate(task.due_date).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : null;
   const reminder = upcomingTaskReminder(task, now);
   const reminderTime = reminder && task.reminder_time ? formatReminderTime(task.reminder_time) : null;
   const dateLabel = reminderTime ? `${agenda || !date ? "" : `${date} · `}Reminder ${reminderTime}` : agenda ? null : date;

@@ -48,7 +48,7 @@ export const TaskCalendar = memo(function TaskCalendar({ days, month, selected, 
   return <View className="mb-4 gap-2 rounded-[24px] border border-border bg-surface p-3">
     <View className="flex-row items-center justify-between gap-1.5">
       <View className="min-w-0 flex-1 flex-row flex-wrap items-baseline gap-x-2 px-1">
-        <Text className="text-xl font-semibold text-foreground">{localTaskDate(month).toLocaleDateString("en", { month: "long" })}</Text>
+        <Text className="text-xl font-semibold text-foreground">{localTaskDate(month).toLocaleDateString(undefined, { month: "long" })}</Text>
         <Text className="text-label-medium text-muted-foreground">{month.slice(0, 4)}</Text>
       </View>
       <IconButton className="bg-surface-container-high" icon={ChevronLeft} disabled={week ? days[0] <= today : month.slice(0, 7) <= today.slice(0, 7)} accessibilityLabel={`Previous ${week ? "week" : "month"}`} onPress={() => onMove(-1)} />
@@ -80,7 +80,7 @@ export const TaskCalendar = memo(function TaskCalendar({ days, month, selected, 
         const active = day === selected;
         const currentDay = day === today;
         return <Pressable key={day} accessibilityRole="button"
-          accessibilityLabel={`${localTaskDate(day).toLocaleDateString("en", { dateStyle: "full" })}, ${counts[day] ?? 0} open tasks`}
+          accessibilityLabel={`${localTaskDate(day).toLocaleDateString(undefined, { dateStyle: "full" })}, ${counts[day] ?? 0} open tasks`}
           disabled={day < today} accessibilityState={{ selected: active, disabled: day < today }} onPress={() => onSelect(day)} style={{ width }}
           className="min-h-[48px] items-center justify-center active:opacity-70 disabled:opacity-40">
           <View className="items-center justify-center" style={{ width: 34, height: 34, borderRadius: 17, overflow: "hidden",
