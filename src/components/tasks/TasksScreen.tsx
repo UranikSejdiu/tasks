@@ -219,8 +219,8 @@ export function TasksScreen({ mode = "overview" }: { mode?: Mode }) {
     finally { if (focused.current && request === sequence.current) { page.current.loading = false; setPaging(false); } }
   }, [query]);
   const visible = useMemo(() => failed ? [] : tasks.filter(task => task.id !== reminder?.id), [failed, tasks, reminder]);
-  const renderTask = useCallback(({ item }: ListRenderItemInfo<Task>) => <TaskCard task={item} today={today} now={reminderNow} reminderIssue={reminderIssue} busy={busy || loading} agenda={mode === "calendar"} onMove={moveTask} onSkip={skipFromMenu} onToggle={toggleTask} onEdit={editTask} onDelete={askDelete} />,
-    [today, reminderNow, reminderIssue, busy, loading, mode, moveTask, skipFromMenu, toggleTask, editTask, askDelete]);
+  const renderTask = useCallback(({ item }: ListRenderItemInfo<Task>) => <TaskCard task={item} today={today} now={reminderNow} reminderIssue={reminderIssue} busy={busy || loading} agenda={mode === "calendar"} hideToday={mode === "overview" && filter === "today"} onMove={moveTask} onSkip={skipFromMenu} onToggle={toggleTask} onEdit={editTask} onDelete={askDelete} />,
+    [today, reminderNow, reminderIssue, busy, loading, mode, filter, moveTask, skipFromMenu, toggleTask, editTask, askDelete]);
   const selectDay = (date: string) => {
     if (date < taskDateKey()) return;
     setSelectedDate(date);
