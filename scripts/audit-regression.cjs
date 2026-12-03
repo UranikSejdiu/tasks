@@ -18,6 +18,8 @@ let openedName;
 let preferenceFailure = false;
 const scheduled = new Map();
 const channels = new Map();
+// Notification categories and responses, for the reminder action regression.
+const notificationState = { categories: new Map(), dismissed: [], listener: null, lastResponse: null };
 const settingsIntents = [];
 let notificationPermission = { granted: true };
 let exactAlarms = true;
@@ -84,6 +86,15 @@ const native = {
     getAllScheduledNotificationsAsync: async () => [...scheduled.values()],
     cancelScheduledNotificationAsync: async id => scheduled.delete(id),
     scheduleNotificationAsync: async request => { scheduled.set(request.identifier, request); return request.identifier; },
+    DEFAULT_ACTION_IDENTIFIER: 'expo.modules.notifications.actions.DEFAULT',
+    setNotificationCategoryAsync: async (id, actions) => { notificationState.categories.set(id, actions); return { identifier: id, actions }; },
+    dismissNotificationAsync: async id => { notificationState.dismissed.push(id); },
+    addNotificationResponseReceivedListener: listener => {
+      notificationState.listener = listener;
+      return { remove: () => { if (notificationState.listener === listener) notificationState.listener = null; } };
+    },
+    getLastNotificationResponse: () => notificationState.lastResponse,
+    clearLastNotificationResponseAsync: async () => { notificationState.lastResponse = null; },
   },
 };
 const cache = new Map();
@@ -263,6 +274,12 @@ const plain = value => JSON.parse(JSON.stringify(value));
     await backup.importBackup(json);
     await reminders.syncTaskReminders('Task reminders');
     assert.equal(scheduled.size, 1, 'Restoring cancels removed reminders');
+    const taskContext = { tasks, reminders, events: load(path.join(root, 'src/lib/taskEvents.ts')), scheduled, notificationState };
+    await require('./task-occurrence-regression.cjs')(taskContext);
+    await require('./reminder-action-regression.cjs')(taskContext);
+    await backup.importBackup(json);
+    await reminders.syncTaskReminders('Task reminders');
+    assert.equal(scheduled.size, 1, 'Restoring after the occurrence and action checks leaves only the imported reminder');
   }
   const empty = structuredClone(original);
   for (const key of Object.keys(empty.tables)) empty.tables[key] = Array.isArray(empty.tables[key]) ? [] : null;
