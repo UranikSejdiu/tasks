@@ -10,9 +10,15 @@ import { ChevronRight, Settings } from "./AppIcons";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { UpdateCard } from "./UpdateCard";
 import { useTheme, useThemeColors } from "../lib/theme";
-import { exportBackupToFile, importBackup, previewBackup, readBackupFile } from "../lib/backup";
+import { exportBackupToFile, hasSafetyBackup, importBackup, previewBackup, readBackupFile, restoreSafetyBackup } from "../lib/backup";
 import identity from "../appIdentity.json";
 import { ReminderSetup } from "./tasks/ReminderSetup";
+
+/** Name the saved file, so the user knows where the backup went. */
+function savedMessage(uri: string | null): string {
+  const name = uri ? decodeURIComponent(uri).split(/[/:]/).pop() : "";
+  return name ? `Backup saved as ${name}` : "Backup saved";
+}
 
 export default function SettingsScreen(_props: { activeAppId?: string }) {
   const { theme, setTheme } = useTheme();
@@ -22,18 +28,21 @@ export default function SettingsScreen(_props: { activeAppId?: string }) {
   const [pending, setPending] = useState<{ json: string; summary: string } | null>(null);
   const [receipt, setReceipt] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  // The copy taken before the last import stays available until it is used or replaced.
+  const [canUndoImport, setCanUndoImport] = useState(() => { try { return hasSafetyBackup(); } catch { return false; } });
+  const [confirmUndo, setConfirmUndo] = useState(false);
   useFocusEffect(useCallback(() => {
     const listener = BackHandler.addEventListener("hardwareBackPress", () => locked.current);
     return () => listener.remove();
   }, []));
 
-  const run = async (action: () => Promise<unknown>, message?: string) => {
+  const run = async <T,>(action: () => Promise<T>, message?: string | ((result: T) => string)) => {
     if (locked.current) return;
     locked.current = true; setBusy(true);
     setActionError(null);
     try {
       const result = await action();
-      if (result !== null && message) toast.success(message);
+      if (result !== null && message) toast.success(typeof message === "function" ? message(result) : message);
     } catch (error) {
       setActionError(error instanceof Error ? error.message : String(error));
     } finally { locked.current = false; setBusy(false); }
@@ -49,9 +58,17 @@ export default function SettingsScreen(_props: { activeAppId?: string }) {
     const result = await importBackup(pending.json);
     setPending(null);
     setReceipt(pending.summary);
+    setCanUndoImport(true);
     if (result.preferences?.theme && result.preferencesRestored) setTheme(result.preferences.theme);
-    toast.success(result.preferencesRestored ? "Import complete. Your original Hub data is unchanged." : "Records imported. Some appearance settings could not be restored.");
+    toast.success(result.preferencesRestored ? "Import complete" : "Import complete. Some appearance settings could not be restored.");
   });
+  const undoImport = () => run(async () => {
+    const result = await restoreSafetyBackup();
+    setConfirmUndo(false);
+    setReceipt(null);
+    setCanUndoImport(false);
+    if (result.preferences?.theme && result.preferencesRestored) setTheme(result.preferences.theme);
+  }, "Import undone. Your earlier tasks are back.");
 
   return <>
     <ScrollView className="flex-1 bg-background" contentContainerClassName="pb-6">
@@ -87,15 +104,19 @@ export default function SettingsScreen(_props: { activeAppId?: string }) {
         <View className="gap-3 rounded-[24px] border border-border bg-surface p-4">
           <Text accessibilityRole="header" className="text-base font-semibold text-foreground">Backup & restore</Text>
           <View className="flex-row flex-wrap gap-2">
-            <Button className="min-w-[104px] flex-1" label="Export" disabled={busy} onPress={() => void run(exportBackupToFile, "Backup saved")} />
+            <Button className="min-w-[104px] flex-1" label="Export" disabled={busy} onPress={() => void run(exportBackupToFile, savedMessage)} />
             <Button className="min-w-[104px] flex-1" label="Import" variant="secondary" disabled={busy} onPress={() => void pick()} />
           </View>
           {receipt && <Text accessibilityRole="alert" className="text-sm text-foreground">Imported records: {receipt}.</Text>}
-          {actionError && !pending && <Text accessibilityRole="alert" className="text-sm text-destructive">{actionError}</Text>}
+          {canUndoImport && <Button label="Undo last import" variant="text" disabled={busy} onPress={() => setConfirmUndo(true)} />}
+          {actionError && !pending && !confirmUndo && <Text accessibilityRole="alert" className="text-sm text-destructive">{actionError}</Text>}
         </View>
         <UpdateCard />
       </View>
     </ScrollView>
+    <ConfirmDialog visible={confirmUndo} destructive title="Undo last import?" error={actionError}
+      message={`${identity.title} returns to the records it had before the last import. Changes made since then are lost.`}
+      confirmLabel="Undo import" cancelLabel="Keep current records" onClose={() => { if (!locked.current) setConfirmUndo(false); }} onConfirm={undoImport} />
     <ConfirmDialog visible={pending !== null} title={`Import ${identity.title} data?`} message={`${pending?.summary ?? ""}\nThis replaces the current records in ${identity.title}.`} error={actionError} confirmLabel="Import" cancelLabel="Cancel" destructive onClose={() => { if (!locked.current) setPending(null); }} onConfirm={confirmImport} />
   </>;
 }

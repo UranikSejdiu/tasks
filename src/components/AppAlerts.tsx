@@ -25,7 +25,8 @@ export function AppAlerts() {
         positionerStyle={{ width: "auto", left: insets.left + 16, right: insets.right + 16 }}
         theme={resolvedTheme}
         visibleToasts={1}
-        duration={1000}
+        // Long enough to read; errors pass actionErrorOptions and stay until dismissed.
+        duration={4000}
         closeButton={false}
         autoWiggleOnUpdate="never"
         swipeToDismissDirection="up"

@@ -189,8 +189,11 @@ async function replace(json: string, recovery: boolean): Promise<{ preferencesRe
 }
 
 export function importBackup(json: string) { return replace(json, false); }
+/** Undo the last import. The copy is removed afterwards, since it now matches the records. */
 export async function restoreSafetyBackup() {
   const file = new File(Paths.document, SAFETY);
   if (!file.exists) throw new Error("No recovery copy available");
-  return replace(await file.text(), true);
+  const result = await replace(await file.text(), true);
+  try { file.delete(); } catch { /* The restore succeeded; a leftover copy only re-offers the same records. */ }
+  return result;
 }

@@ -3,7 +3,6 @@ import { AppAlerts } from "./AppAlerts";
 import { Pressable, Modal, View, ScrollView } from "react-native";
 import { useRef, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { toast } from "sonner-native";
 import { useThemeVariables } from "../lib/theme";
 import { Button } from "./ui/Button";
 
@@ -58,7 +57,6 @@ export function ConfirmDialog({
       setConfirmError("");
     } catch {
       setConfirmError("The action failed. Try again.");
-      toast.error("Failed to save.");
     } finally {
       confirmingRef.current = false;
       setIsConfirming(false);

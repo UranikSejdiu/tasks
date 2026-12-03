@@ -10,6 +10,7 @@ import {
 } from "react";
 import type { File } from "expo-file-system";
 import { toast } from "sonner-native";
+import { actionErrorOptions } from "./actionErrorOptions";
 import { AppState, Platform } from "react-native";
 import * as updater from "./updater";
 import type { UpdateInfo, CheckResult } from "./updater";
@@ -124,7 +125,7 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       setTransfer({ version, status: "failed", message: message || "Download failed. Try again." });
-      toast.error("Download failed. Try again.");
+      toast.error("Download failed. Try again.", actionErrorOptions);
     } finally {
       transferInFlight.current = false;
     }
@@ -141,7 +142,7 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
     } catch {
       if (apk.exists) {
         setTransfer({ version, status: "ready", apk, installFailed: true });
-        toast.error("Could not open the update installer.");
+        toast.error("Could not open the update installer.", actionErrorOptions);
       } else {
         setTransfer({ version, status: "failed", message: "The APK is missing. Download the update again." });
       }

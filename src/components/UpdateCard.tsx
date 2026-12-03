@@ -2,7 +2,6 @@ import { Text } from "./ui/Typography";
 import { View, Platform } from "react-native";
 import { Download, RefreshCw } from "./AppIcons";
 import { Button } from "./ui/Button";
-import { toast } from "sonner-native";
 import { useUpdate } from "../lib/UpdateContext";
 import { openInstallSettings } from "../lib/updater";
 
@@ -15,14 +14,8 @@ export function UpdateCard() {
 
   const handleCheck = async () => {
     if (checking || transferring) return;
-    const result = await refresh();
-    if (result.status === "up-to-date") {
-      toast.success("You're up to date");
-    } else if (result.status === "no-releases") {
-      toast.info("No installable release is available yet");
-    } else if (result.status === "error") {
-      toast.error("Failed to check for updates");
-    }
+    // The result is shown in this card, so no toast repeats it.
+    await refresh();
   };
 
   if (Platform.OS !== "android") return null;
@@ -95,7 +88,7 @@ export function UpdateCard() {
 
         </View>
       ) : null}
-      <Button label={checking ? "Checking for updates…" : "Check for updates"} accessibilityLabel="Check for updates"
+      <Button label={checking ? "Checking…" : "Check now"} accessibilityLabel="Check for updates"
         variant="secondary" icon={RefreshCw} busy={checking} disabled={transferring} onPress={() => void handleCheck()} />
     </View>
   );
