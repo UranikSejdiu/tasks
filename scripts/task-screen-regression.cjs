@@ -46,7 +46,7 @@ module.exports = async function verifyScreen(root, load) {
       completeTask() {}, deleteTask() {}, reopenTask() {}, saveTask() {}, TaskUndoError: class extends Error {},
       skipTaskOccurrence: async id => { skipped.push(id); return { id, from: '2026-10-31', to: '2026-11-07' }; }, undoSkipTaskOccurrence: async () => {},
     },
-    './TaskCard': { TaskCard: 'TaskCard' }, './TaskEditor': { TaskEditor: 'TaskEditor' }, '../../lib/theme': { useThemeColors: () => ({}) },
+    './TaskCard': { TaskCard: 'TaskCard' }, './TaskEditor': { TaskEditor: 'TaskEditor' }, '../../lib/theme': { useThemeColors: () => ({}) }, '../../lib/navigationBarSpace': { useNavigationBarSpace: () => 0 },
     './TaskDashboard': Object.fromEntries(['AgendaHeading', 'TaskAddButton', 'TaskCalendar', 'TaskFilterBar'].map(key => [key, key])),
   };
   const module = { exports: {} };

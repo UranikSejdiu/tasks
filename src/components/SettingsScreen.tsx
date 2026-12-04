@@ -9,6 +9,7 @@ import { Button } from "./ui/Button";
 import { ChevronRight, Settings } from "./AppIcons";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { UpdateCard } from "./UpdateCard";
+import { useNavigationBarSpace } from "../lib/navigationBarSpace";
 import { useTheme, useThemeColors } from "../lib/theme";
 import { exportBackupToFile, hasSafetyBackup, importBackup, previewBackup, readBackupFile, restoreSafetyBackup } from "../lib/backup";
 import identity from "../appIdentity.json";
@@ -23,6 +24,7 @@ function savedMessage(uri: string | null): string {
 export default function SettingsScreen(_props: { activeAppId?: string }) {
   const { preference, setTheme } = useTheme();
   const colors = useThemeColors();
+  const navigationSpace = useNavigationBarSpace();
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
   const [pending, setPending] = useState<{ json: string; summary: string } | null>(null);
@@ -71,7 +73,7 @@ export default function SettingsScreen(_props: { activeAppId?: string }) {
   }, "Import undone. Your earlier tasks are back.");
 
   return <>
-    <ScrollView className="flex-1 bg-background" contentContainerClassName="pb-6">
+    <ScrollView className="flex-1 bg-background" contentContainerStyle={{ paddingBottom: navigationSpace }}>
       <View className="w-full max-w-md self-center gap-4 px-5 pt-4">
         <Text accessibilityRole="header" className="text-2xl font-semibold text-foreground">Settings</Text>
         <View className="gap-3 rounded-[24px] border border-border bg-surface p-4">

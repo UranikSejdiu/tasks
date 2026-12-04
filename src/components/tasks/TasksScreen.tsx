@@ -16,15 +16,17 @@ import type { Task, TaskInput } from "../../types/tasks";
 import { TaskCard } from "./TaskCard";
 import { TaskEditor } from "./TaskEditor";
 import { AgendaHeading, TaskAddButton, TaskCalendar, TaskFilterBar } from "./TaskDashboard";
+import { useNavigationBarSpace } from "../../lib/navigationBarSpace";
 import { useThemeColors } from "../../lib/theme";
 
 const EMPTY_COUNTS: TaskOverview = { today: 0, upcoming: 0, overdue: 0, completed: 0, open: 0 };
-const CONTENT_STYLE = { paddingBottom: 24 };
 const keyForTask = (task: Task) => String(task.id);
 type Mode = "overview" | "calendar";
 
 export function TasksScreen({ mode = "overview" }: { mode?: Mode }) {
   const colors = useThemeColors();
+  const navigationSpace = useNavigationBarSpace();
+  const contentStyle = useMemo(() => ({ paddingBottom: navigationSpace }), [navigationSpace]);
   const router = useRouter();
   const routerRef = useRef(router);
   useEffect(() => { routerRef.current = router; }, [router]);
@@ -279,7 +281,7 @@ export function TasksScreen({ mode = "overview" }: { mode?: Mode }) {
     </View>;
   return <>
     <View className="flex-1 bg-background"><View className="w-full max-w-md flex-1 self-center px-5 pt-4">
-      <FlatList ref={listRef} data={visible} keyExtractor={keyForTask} renderItem={renderTask} ListHeaderComponent={header} ListEmptyComponent={empty} initialNumToRender={8} maxToRenderPerBatch={8} windowSize={7} keyboardShouldPersistTaps="handled" contentContainerStyle={CONTENT_STYLE} showsVerticalScrollIndicator={false}
+      <FlatList ref={listRef} data={visible} keyExtractor={keyForTask} renderItem={renderTask} ListHeaderComponent={header} ListEmptyComponent={empty} initialNumToRender={8} maxToRenderPerBatch={8} windowSize={7} keyboardShouldPersistTaps="handled" contentContainerStyle={contentStyle} showsVerticalScrollIndicator={false}
           onEndReached={() => { if (!pagingFailed) void loadMore(); }} onEndReachedThreshold={0.3} ListFooterComponent={paging ? <ActivityIndicator color={colors.primary} accessibilityLabel="Loading more tasks" /> : pagingFailed ? <Button label="Retry loading more" onPress={() => void loadMore()} /> : undefined} />
     </View></View>
     {editor && <TaskEditor task={editor.task} initialDate={mode === "calendar" ? selectedDate : today} onSave={save} onClose={() => setEditor(null)} onDelete={editor.task ? () => setDeletion(editor.task!) : undefined} />}
