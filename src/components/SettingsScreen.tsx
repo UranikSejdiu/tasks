@@ -1,6 +1,6 @@
 import { actionErrorOptions } from "../lib/actionErrorOptions";
 import { useCallback, useRef, useState } from "react";
-import { BackHandler, Linking, Pressable, ScrollView, View } from "react-native";
+import { BackHandler, Linking, Platform, Pressable, ScrollView, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import * as DocumentPicker from "expo-document-picker";
 import { toast } from "sonner-native";
@@ -71,6 +71,10 @@ export default function SettingsScreen(_props: { activeAppId?: string }) {
     setCanUndoImport(false);
     if (result.preferences?.theme && result.preferencesRestored) setTheme(result.preferences.theme);
   }, "Import undone. Your earlier tasks are back.");
+  const openAppSettings = () => {
+    if (locked.current) return;
+    void Linking.openSettings().catch(() => toast.error("Could not open app settings. Open system Settings and select Tasks.", actionErrorOptions));
+  };
 
   return <>
     <ScrollView className="flex-1 bg-background" contentContainerStyle={{ paddingBottom: navigationSpace }}>
@@ -90,19 +94,18 @@ export default function SettingsScreen(_props: { activeAppId?: string }) {
             })}
           </View>
         </View>
-        <ReminderSetup />
-        <Pressable accessibilityRole="button" accessibilityLabel="Manage app permissions" accessibilityState={{ disabled: busy }}
-          disabled={busy} className="min-h-[56px] flex-row items-center gap-3 rounded-[24px] border border-border bg-surface px-4 py-2 active:opacity-70 disabled:opacity-60"
-          onPress={() => {
-            if (locked.current) return;
-            void Linking.openSettings().catch(() => toast.error("Could not open app settings. Open system Settings and select Tasks.", actionErrorOptions));
-          }}>
-          <View className="h-9 w-9 items-center justify-center rounded-full bg-surface-container-high">
-            <Settings size={18} color={colors.foreground} />
-          </View>
-          <Text className="min-w-0 flex-1 text-base font-semibold text-foreground">Manage app permissions</Text>
-          <ChevronRight size={16} color={colors.mutedForeground} />
-        </Pressable>
+        {/* On Android the reminder card holds every permission, with the app's Android settings page as its last row. */}
+        {Platform.OS === "android" ? <ReminderSetup onOpenAppSettings={openAppSettings} disabled={busy} /> : (
+          <Pressable accessibilityRole="button" accessibilityLabel="Manage app permissions" accessibilityState={{ disabled: busy }}
+            disabled={busy} className="min-h-[56px] flex-row items-center gap-3 rounded-[24px] border border-border bg-surface px-4 py-2 active:opacity-70 disabled:opacity-60"
+            onPress={openAppSettings}>
+            <View className="h-9 w-9 items-center justify-center rounded-full bg-surface-container-high">
+              <Settings size={18} color={colors.foreground} />
+            </View>
+            <Text className="min-w-0 flex-1 text-base font-semibold text-foreground">Manage app permissions</Text>
+            <ChevronRight size={16} color={colors.mutedForeground} />
+          </Pressable>
+        )}
         <View className="gap-3 rounded-[24px] border border-border bg-surface p-4">
           <Text accessibilityRole="header" className="text-base font-semibold text-foreground">Backup & restore</Text>
           <View className="flex-row flex-wrap gap-2">

@@ -48,15 +48,16 @@ module.exports = async function verifyReminderSetup(root) {
     const file=path.join(root,'src/components/tasks/ReminderSetup.tsx');
     const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;
     vm.runInNewContext(code,{module,exports:module.exports,require:name=>{assert.ok(name in mocks,name);return mocks[name];}},{filename:file});
-    function render() {cursor=0;tree=module.exports.ReminderSetup();if(focus!==previousFocus){cleanup?.();previousFocus=focus;cleanup=focus();}}
+    function render() {cursor=0;tree=module.exports.ReminderSetup(env.props);if(focus!==previousFocus){cleanup?.();previousFocus=focus;cleanup=focus();}}
     function nodes(type) {const found=[];function visit(n){if(Array.isArray(n))return n.forEach(visit);if(!n?.props)return;if(n.type===type)found.push(n);visit(n.props.children);}visit(tree);return found;}
     const view={env,opened,errors,render,nodes,
       async settle(){await flush();await flush();render();},
-      // Each row shows its status as text and changes it with a button that names the place.
-      switch(label){const kind=KINDS[label];const status=nodes('Text').find(n=>n.props.testID===`reminder-${kind}-status`);assert.ok(status,label);
-        const button=nodes('Button').find(n=>n.props.testID===`reminder-${kind}`);return {value:status.props.children==='On',disabled:!button||button.props.disabled,button};},
+      // Each row shows its status as text, and the whole row is one target that changes it.
+      switch(label){const kind=KINDS[label];const status=nodes('Text').find(n=>n.props.testID===`reminder-${kind}-status`);
+        const button=nodes('Pressable').find(n=>n.props.testID===`reminder-${kind}`);return {value:status?.props.children==='On',disabled:!button||button.props.disabled,button,status};},
       change(label){const {button}=this.switch(label);assert.ok(button,label);button.props.onPress();},
-      rows(){return nodes('Button').filter(n=>String(n.props.testID).startsWith('reminder-'));},
+      rows(){return nodes('Pressable').filter(n=>String(n.props.testID).startsWith('reminder-'));},
+      summary(){return nodes('Text').find(n=>n.props.testID==='reminder-summary')?.props.children;},
       resume(){listener?.('active');},
       deferRead(value){readGate=value;},deferPermission(value){requestGate=value;},failPermission(value){requestFailure=value;},
       settings(fn){settingsChange=fn;},get requests(){return requests;},get syncs(){return syncs;},
@@ -69,8 +70,9 @@ module.exports = async function verifyReminderSetup(root) {
   {
     const h=fixture();await h.settle();
     assert.equal(h.rows().length,3);
-    assert.equal(h.switch(notifications).button.props.label,'Turn on','Off notifications are requested in place');
-    assert.equal(h.switch(alarms).button.props.label,'Alarm settings','Rows changed in Android name the place');assert.equal(h.switch(notifications).button.props.variant,'primary','Turning on notifications is the main fix');
+    assert.equal(h.switch(notifications).button.props.accessibilityLabel,'Turn on notifications','Off notifications are requested in place');
+    assert.match(h.switch(alarms).button.props.accessibilityLabel,/Open alarm settings in Android/,'Rows changed in Android name the place');
+    assert.equal(h.summary(),'2 settings need your attention','Optional battery access is not counted as a problem');
     for(const label of [notifications,alarms,battery])assert.equal(h.switch(label).value,false);
     const pending=gate();h.deferPermission(pending);
     h.change(notifications,true);h.change(notifications,true);h.render();
@@ -84,7 +86,7 @@ module.exports = async function verifyReminderSetup(root) {
     assert.equal(h.switch(notifications).value,true,'Cancelling Android settings preserves the real on state');
     h.settings(kind=>{if(kind==='notifications')h.env.notifications=false;});
     h.change(notifications,false);await h.settle();assert.equal(h.switch(notifications).value,false);
-    h.nodes('Button').find(n=>n.props.testID==='sound-settings').props.onPress();await h.settle();
+    h.nodes('Pressable').find(n=>n.props.testID==='sound-settings').props.onPress();await h.settle();
     assert.equal(h.opened.at(-1),'channel');
     h.dispose();
   }
@@ -97,6 +99,7 @@ module.exports = async function verifyReminderSetup(root) {
     h.settings(kind=>{if(kind==='alarms')h.env.access.exactAlarms=true;if(kind==='battery')h.env.access.batteryUnrestricted=true;});
     h.change(alarms,true);await h.settle();h.change(battery,true);await h.settle();
     assert.deepEqual(h.opened,['alarms','battery']);assert.equal(h.switch(alarms).value,true);assert.equal(h.switch(battery).value,true);
+    assert.equal(h.summary(),'1 setting needs your attention','Only notifications remain off');
     h.env.access.exactAlarms=false;h.env.access.batteryUnrestricted=false;h.resume();await h.settle();
     assert.equal(h.switch(alarms).value,false);assert.equal(h.switch(battery).value,false,'Returning from Android reflects revoked access');h.dispose();
   }
@@ -114,9 +117,9 @@ module.exports = async function verifyReminderSetup(root) {
     const h=fixture({notifications:null,access:null});await h.settle();assert.equal(h.rows().length,0,'Unavailable reminders offer no setting buttons');
     assert.ok(h.nodes('Text').some(n=>n.props.children==='Reminders aren’t available in this version of Tasks.'));h.dispose();
     const legacy=fixture({version:30,access:{exactAlarms:true,batteryUnrestricted:false}});await legacy.settle();
-    assert.equal(legacy.switch(alarms).value,true);assert.equal(legacy.switch(alarms).disabled,true,'Older Android has no exact-alarm permission to toggle');legacy.dispose();
+    assert.equal(legacy.switch(alarms).button,undefined,'Older Android has no exact-alarm permission to toggle');legacy.dispose();
     const preChannel=fixture({version:25});await preChannel.settle();
-    assert.ok(!preChannel.nodes('Button').some(n=>n.props.testID==='sound-settings'),'Android 7 has no channel settings page');preChannel.dispose();
+    assert.ok(!preChannel.nodes('Pressable').some(n=>n.props.testID==='sound-settings'),'Android 7 has no channel settings page');preChannel.dispose();
   }
   {
     // Loading, read failure with retry, and in-context help.
@@ -127,8 +130,23 @@ module.exports = async function verifyReminderSetup(root) {
     assert.ok(broken.nodes('Text').some(n=>n.props.children==='Couldn’t read reminder settings.'),'A read failure is shown');
     broken.env.readFailure=false;broken.nodes('Button').find(n=>n.props.label==='Retry').props.onPress();await broken.settle();
     assert.equal(broken.rows().length,3,'Retry recovers the card');
-    broken.nodes('Pressable').find(n=>n.props.accessibilityRole==='button').props.onPress();broken.render();
+    broken.nodes('Pressable').find(n=>n.props.accessibilityState?.expanded!==undefined).props.onPress();broken.render();
     assert.equal(broken.nodes('Text').filter(n=>/^\d\. /.test(n.props.children)).length,3,'Help lists three concrete steps');broken.dispose();
   }
-  console.log('Passed reminder delivery: status rows naming Android settings, loading and read-failure states, help, actual permission states, grant/deny, settings cancellation/revocation, rapid-toggle locking, failure retry, stale reads, native availability and cleanup.');
+  {
+    // In Settings the card is titled Permissions and ends with a row to the app's Android settings page.
+    const editor=fixture();await editor.settle();
+    assert.ok(editor.nodes('Text').some(n=>n.props.children==='Reminder delivery'),'The task editor keeps the reminder heading');
+    assert.ok(!editor.nodes('Pressable').some(n=>n.props.testID==='app-settings'),'The task editor has no app settings row');editor.dispose();
+    let appOpens=0;const props={onOpenAppSettings:()=>{appOpens++;}};
+    const h=fixture({props});await h.settle();
+    assert.ok(h.nodes('Text').some(n=>n.props.children==='Permissions'),'Settings titles the card Permissions');
+    const row=()=>h.nodes('Pressable').find(n=>n.props.testID==='app-settings');
+    assert.ok(row(),'Settings shows the app settings row');assert.equal(h.rows().length,3,'The app settings row is not counted as a reminder setting');
+    row().props.onPress();assert.equal(appOpens,1);
+    props.disabled=true;h.render();assert.equal(row().props.disabled,true,'A running backup action disables the row');h.dispose();
+    const broken=fixture({readFailure:true,props:{onOpenAppSettings(){}}});await broken.settle();
+    assert.ok(broken.nodes('Pressable').some(n=>n.props.testID==='app-settings'),'App settings stay reachable when reminder settings cannot be read');broken.dispose();
+  }
+  console.log('Passed reminder delivery: settings-style rows with a status summary, loading and read-failure states, help, the Settings-only app settings row, actual permission states, grant/deny, settings cancellation/revocation, rapid-toggle locking, failure retry, stale reads, native availability and cleanup.');
 };
