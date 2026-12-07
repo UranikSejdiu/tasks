@@ -114,6 +114,11 @@ export default function SettingsScreen(_props: { activeAppId?: string }) {
           {actionError && !pending && !confirmUndo && <Text accessibilityRole="alert" className="text-sm text-destructive">{actionError}</Text>}
         </View>
         <UpdateCard />
+        <View className="gap-3 rounded-[24px] border border-border bg-surface p-4">
+          <Text accessibilityRole="header" className="text-base font-semibold text-foreground">About</Text>
+          <Text className="text-body-medium text-foreground">Uranik Sejdiu</Text>
+          <Button variant="secondary" label="GitHub · UranikSejdiu ↗" accessibilityRole="link" onPress={() => { void Linking.openURL("https://github.com/UranikSejdiu").catch(() => toast.error("Could not open GitHub.", actionErrorOptions)); }} />
+        </View>
       </View>
     </ScrollView>
     <ConfirmDialog visible={confirmUndo} destructive title="Undo last import?" error={actionError}

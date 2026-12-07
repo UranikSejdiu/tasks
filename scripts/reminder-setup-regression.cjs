@@ -70,7 +70,7 @@ module.exports = async function verifyReminderSetup(root) {
     const h=fixture();await h.settle();
     assert.equal(h.rows().length,3);
     assert.equal(h.switch(notifications).button.props.label,'Turn on','Off notifications are requested in place');
-    assert.equal(h.switch(alarms).button.props.label,'Android settings','Rows changed in Android name the place');
+    assert.equal(h.switch(alarms).button.props.label,'Alarm settings','Rows changed in Android name the place');assert.equal(h.switch(notifications).button.props.variant,'primary','Turning on notifications is the main fix');
     for(const label of [notifications,alarms,battery])assert.equal(h.switch(label).value,false);
     const pending=gate();h.deferPermission(pending);
     h.change(notifications,true);h.change(notifications,true);h.render();

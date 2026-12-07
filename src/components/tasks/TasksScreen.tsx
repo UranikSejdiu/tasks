@@ -13,7 +13,7 @@ import { subscribeTaskChanges } from "../../lib/taskEvents";
 import { getTaskReminderIssue, upcomingTaskReminder, type TaskReminderIssue } from "../../lib/taskReminders";
 import { moveTaskToTomorrow, completeTask, deleteTask, loadTask, loadTaskDayCounts, loadTaskOverview, loadTasksPage, reopenTask, saveTask, skipTaskOccurrence, TaskUndoError, undoSkipTaskOccurrence, type SkippedOccurrence, type TaskFilter, type TaskOverview, type TaskPageOptions } from "../../lib/tasks";
 import type { Task, TaskInput } from "../../types/tasks";
-import { TaskCard } from "./TaskCard";
+import { ReminderIssueBanner, TaskCard } from "./TaskCard";
 import { TaskEditor } from "./TaskEditor";
 import { AgendaHeading, TaskAddButton, TaskCalendar, TaskFilterBar } from "./TaskDashboard";
 import { useNavigationBarSpace } from "../../lib/navigationBarSpace";
@@ -233,6 +233,8 @@ export function TasksScreen({ mode = "overview" }: { mode?: Mode }) {
     const earliest = taskDateKey();
     selectDay(next < earliest ? earliest : next);
   };
+  // Only warn when something on screen has a reminder the problem affects.
+  const reminderAffected = reminderIssue !== null && (visible.some(task => upcomingTaskReminder(task, reminderNow)) || (reminder !== null && upcomingTaskReminder(reminder, reminderNow) !== null));
   const header = <View>
     {actionError && <Text accessibilityRole="alert" className="py-2 text-sm text-destructive">{actionError}</Text>}
     <View className="mb-4 min-h-[48px] flex-row items-center justify-between gap-2">
@@ -261,6 +263,7 @@ export function TasksScreen({ mode = "overview" }: { mode?: Mode }) {
           trackColor={{ false: colors.muted, true: colors.primary }} thumbColor={showDone ? colors.primaryForeground : colors.outline} />
       </View>
     </>}
+    {reminderAffected && reminderIssue && <ReminderIssueBanner issue={reminderIssue} disabled={busy} />}
     {reminder && <View className="mb-3 rounded-[24px] border border-outline bg-surface px-3"><View className="flex-row items-center justify-between"><Text className="text-label-large font-semibold text-primary">Task from reminder</Text><IconButton icon={X} accessibilityLabel="Dismiss task from reminder" onPress={() => { reminderId.current = null; setReminder(null); }} /></View><TaskCard task={reminder} today={today} now={reminderNow} reminderIssue={reminderIssue} busy={busy || loading} expanded onMove={moveTask} onSkip={skipFromMenu} onToggle={toggleTask} onEdit={editTask} onDelete={askDelete} /></View>}
   </View>;
   // Only one open occurrence exists, so deleting it ends the repeat.

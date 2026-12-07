@@ -3,9 +3,9 @@ import { memo } from "react";
 import { Pressable, View } from "react-native";
 import { toast } from "sonner-native";
 import { Text } from "../ui/Typography";
-import { Bell, CalendarDays, ChevronRight, MoreHorizontal, Repeat, Check, RotateCcw, Trash2, Pencil } from "../AppIcons";
+import { Bell, CalendarDays, MoreHorizontal, Repeat, Check, RotateCcw, Trash2, Pencil } from "../AppIcons";
 import { Checkbox } from "../ui/Checkbox";
-import { IconButton } from "../ui/Button";
+import { Button, IconButton } from "../ui/Button";
 import { AnchoredMenu, useAnchoredMenu } from "../ui/AnchoredMenu";
 import { formatReminderTime } from "../../lib/reminderAccess";
 import { localTaskDate } from "../../lib/taskCalendar";
@@ -14,12 +14,27 @@ import { useThemeColors } from "../../lib/theme";
 import { cn } from "../../lib/utils";
 import type { Task } from "../../types/tasks";
 
-const REMINDER_ISSUES: Record<TaskReminderIssue, string> = {
-  notifications: "Notifications are off",
-  channel: "Task reminders are off",
-  battery: "Background activity is restricted",
-  alarms: "On-time reminders are off · Reminder may be late",
+const REMINDER_ISSUES: Record<TaskReminderIssue, { title: string; detail: string; action: string }> = {
+  notifications: { title: "Reminders won’t ring", detail: "Notifications are off for Tasks.", action: "Turn on" },
+  channel: { title: "Reminders won’t ring", detail: "Task reminders are turned off in Android settings.", action: "Fix" },
+  battery: { title: "Reminders may not ring", detail: "Background activity is restricted for Tasks.", action: "Fix" },
+  alarms: { title: "Reminders may be late", detail: "On-time reminders are off.", action: "Fix" },
 };
+
+/** One notice for the whole list, instead of repeating the same problem under every task. */
+export function ReminderIssueBanner({ issue, disabled }: { issue: TaskReminderIssue; disabled?: boolean }) {
+  const colors = useThemeColors();
+  const copy = REMINDER_ISSUES[issue];
+  return <View accessibilityRole="alert" className="mb-3 flex-row items-center gap-3 rounded-[24px] border border-border bg-surface-container py-2 pl-4 pr-2">
+    <Bell size={18} color={colors.foreground} />
+    <View className="min-w-0 flex-1">
+      <Text className="text-label-large font-semibold text-foreground">{copy.title}</Text>
+      <Text className="text-xs text-muted-foreground">{copy.detail}</Text>
+    </View>
+    <Button variant="secondary" label={copy.action} disabled={disabled} accessibilityHint="Opens Android settings"
+      onPress={() => { void openTaskReminderIssueSettings(issue).catch(() => toast.error("Couldn’t open reminder settings.", actionErrorOptions)); }} />
+  </View>;
+}
 
 export const TaskCard = memo(function TaskCard({ task, today, now, reminderIssue, busy, onToggle, onEdit, onDelete, onMove, onSkip, expanded = false, agenda = false, hideToday = false }: {
   task: Task; today: string; busy: boolean; expanded?: boolean; agenda?: boolean;
@@ -39,7 +54,7 @@ export const TaskCard = memo(function TaskCard({ task, today, now, reminderIssue
   const reminder = upcomingTaskReminder(task, now);
   const reminderTime = reminder && task.reminder_time ? formatReminderTime(task.reminder_time) : null;
   // The agenda omits its own day, but an overdue task keeps its date there.
-  const dateLabel = reminderTime ? `${agenda || !date ? "" : `${date} · `}Reminder ${reminderTime}` : agenda && !overdue ? null : date;
+  const dateLabel = reminderTime ? `${agenda || !date ? "" : `${date} · `}Reminder ${reminderTime}${reminderIssue ? " · off" : ""}` : agenda && !overdue ? null : date;
   const repeatLabel = task.repeat !== "none" ? task.repeat.charAt(0).toUpperCase() + task.repeat.slice(1) : null;
   const metaLabel = [overdue ? "Overdue" : null, dateLabel, repeatLabel].filter(Boolean).join(", ");
   return <View className={cn(
@@ -74,14 +89,6 @@ export const TaskCard = memo(function TaskCard({ task, today, now, reminderIssue
         <IconButton icon={MoreHorizontal} disabled={busy} onPress={open} accessibilityLabel={`Actions for ${task.title}`} />
       </View>
     </View>
-    {reminder && reminderIssue && (
-      <Pressable accessibilityRole="button" accessibilityHint="Opens Android settings" disabled={busy}
-        onPress={() => { void openTaskReminderIssueSettings(reminderIssue).catch(() => toast.error("Couldn’t open reminder settings.", actionErrorOptions)); }}
-        className="mx-2 min-h-[48px] flex-row items-center gap-2 border-t border-border/60 py-2 active:opacity-70 disabled:opacity-50">
-        <Text className="min-w-0 flex-1 text-xs font-medium text-primary">{REMINDER_ISSUES[reminderIssue]}</Text>
-        <ChevronRight size={14} color={colors.primary} />
-      </Pressable>
-    )}
     <AnchoredMenu anchor={anchor} onClose={close} items={[
       ...(!completed ? [{ key: "edit", label: "Edit task", icon: Pencil, onPress: () => onEdit(task) }] : []),
       { key: "toggle", label: completed ? "Reopen" : "Mark complete", icon: completed ? RotateCcw : Check, onPress: () => onToggle(task) },

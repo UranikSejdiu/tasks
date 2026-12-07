@@ -73,9 +73,9 @@ export function ReminderSetup() {
     }
   };
   const options = [
-    { kind: "notifications", label: "Notifications", place: "notification", enabled: status.notifications === true, available: status.notifications !== null },
-    { kind: "alarms", label: "On-time reminders", place: "alarm", enabled: status.access?.exactAlarms ?? false, available: status.access !== null && Number(Platform.Version) >= 31 },
-    { kind: "battery", label: "Unrestricted battery", place: "battery", enabled: status.access?.batteryUnrestricted ?? false, available: status.access !== null },
+    { kind: "notifications", label: "Notifications", place: "notification", button: "Notification settings", enabled: status.notifications === true, available: status.notifications !== null },
+    { kind: "alarms", label: "On-time reminders", place: "alarm", button: "Alarm settings", enabled: status.access?.exactAlarms ?? false, available: status.access !== null && Number(Platform.Version) >= 31 },
+    { kind: "battery", label: "Unrestricted battery", place: "battery", button: "Battery settings", enabled: status.access?.batteryUnrestricted ?? false, available: status.access !== null },
   ] as const;
   const unavailable = status.notifications === null || !status.access;
   return <View className="gap-2 rounded-[24px] border border-border bg-surface p-4">
@@ -91,8 +91,9 @@ export function ReminderSetup() {
             <Text className="text-body-medium text-foreground">{option.label}</Text>
             <Text testID={`reminder-${option.kind}-status`} className={`text-label-medium ${option.enabled ? "text-foreground" : "text-muted-foreground"}`}>{option.enabled ? "On" : "Off"}</Text>
           </View>
-          {option.available && <Button testID={`reminder-${option.kind}`} variant="secondary" disabled={busy}
-            label={asksHere ? "Turn on" : "Android settings"}
+          {/* Reminders can't ring at all without notifications, so that fix is the one filled button. */}
+          {option.available && <Button testID={`reminder-${option.kind}`} variant={asksHere ? "primary" : "secondary"} disabled={busy}
+            label={asksHere ? "Turn on" : option.button}
             accessibilityLabel={asksHere ? `Turn on ${option.label.toLowerCase()}` : `Open ${option.place} settings in Android`}
             onPress={() => { void change(option.kind, !option.enabled); }} />}
         </View>;
@@ -104,7 +105,7 @@ export function ReminderSetup() {
             <Text className="text-body-medium text-foreground">Sound & vibration</Text>
             <Text className="text-label-medium text-muted-foreground">How reminders alert you</Text>
           </View>
-          <Button testID="sound-settings" label="Android settings" accessibilityLabel="Reminder sound and vibration in Android" variant="secondary" disabled={busy} onPress={() => { void change("channel"); }} />
+          <Button testID="sound-settings" label="Sound settings" accessibilityLabel="Reminder sound and vibration in Android" variant="secondary" disabled={busy} onPress={() => { void change("channel"); }} />
         </View>
       )}
     </View>
