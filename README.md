@@ -8,21 +8,21 @@ An offline Android task planner with a calendar, recurring tasks, and reminders.
 
 Independent Expo app. Android package: `com.uranik.tasks`.
 Database: `tasks_data`. Deep link scheme: `uraniktasks`.
-No Hub runtime imports or workspace dependencies. Use Node 24.
+No workspace dependencies. Use Node 24.
 
 ## Develop and verify
 
 ```sh
-npm ci
-npm run validate
-npm run bundle:check
-npm start
+pnpm install --frozen-lockfile
+pnpm run validate
+pnpm run bundle:check
+pnpm start
 ```
 
 ## Icon assets
 
 The purple checklist icon is defined by editable SVG artwork in
-`assets/branding/`. Run `npm run branding:export` to regenerate the launcher,
+`assets/branding/`. Run `pnpm run branding:export` to regenerate the launcher,
 adaptive, themed, notification, splash, and store PNGs. The adaptive foreground
 uses a transparent background and keeps the mark inside Android's safe area.
 
@@ -45,48 +45,38 @@ Settings contains reminder delivery checks, appearance, backup import/export,
 recovery, and APK updates. This UI uses the existing backup format and reminder
 scheduler; switching screens does not change stored task data.
 
-## Transfer existing records
+## Backup and restore
 
-Keep Personal Hub installed. Save its JSON backup to a folder. In this app,
-choose Settings → Backup & restore → Import, select that file, review counts,
-and confirm. The same Hub file can be used for all three standalone apps.
-Only this app's tables are copied, preserving IDs, timestamps, ordering, and
-relationships. Import replaces current records after saving a recovery copy;
-it does not merge later edits or sync with Hub. Settings offers Undo last import
-until that copy is used or replaced by the next import.
-
-Check all records and tap Export to save a new backup before
-uninstalling Hub. Hub is retired and is not needed after transfer. Android does not automatically move private data between
-packages.
+Settings → Backup & restore → Export saves a plain JSON file. Import shows the
+record counts, then replaces the current records after saving a recovery copy,
+preserving IDs, timestamps, ordering, and relationships. Settings offers Undo
+last import until that copy is used or replaced by the next import.
 
 Exports use `uranik-tasks.backup` version 1 and contain only this app's
-records. Other standalone apps' backups are rejected. Applicable Hub backup
-versions 1–7 are accepted. Tasks requires task tables, normally version 5+.
-Standalone exports include theme and applicable Notes display preferences.
-Legacy vibration preferences are accepted during import but ignored. Tap
-vibration is available only in Dhikr.
-Older backups leave missing preferences unchanged. Preference write failures
-are reported separately from a committed record import. Permission grants
-must be configured separately for the new package. The standalone Tasks app
+records. Other apps' backups, including retired Personal Hub backups, are
+rejected. Exports include the theme preference. Legacy vibration preferences
+are accepted during import but ignored. Tap vibration is available only in
+Dhikr. Older backups leave missing preferences unchanged. Preference write
+failures are reported separately from a committed record import. The Tasks app
 retains native exact-alarm support; test reminders on a sleeping phone.
 
 ## Build and release
 
 Restore the existing Hub signing key into ignored `credentials/` files:
 `release-keystore.jks` and `keystore.properties` with `STORE_PASSWORD`,
-`KEY_ALIAS`, and `KEY_PASSWORD`. Run `npm run build:apk` to produce
+`KEY_ALIAS`, and `KEY_PASSWORD`. Run `pnpm run build:apk` to produce
 `build/Tasks-<version>.apk`. Release builds require these credentials.
 Never change the signing key after distributing the first release.
 
 For signed builds and releases, see [the release guide](.github/RELEASING.md).
 
-Increment package.json, package-lock.json, app.json version, and versionCode
+Increment package.json, app.json version, and versionCode
 together. The updater checks only this app's tags and exact APK filename in
 `UranikSejdiu/tasks`, at startup and on demand from Settings.
 
 Android 7+ is supported; compile/target SDK is Android 17 (37). Automated tests
 exercise migration, export round trips, recovery, disk/SQL failures, release
-identity, and updater isolation. Actual installation, permissions, and transfer
-must also be tested on a phone before removing Hub.
+identity, and updater isolation. Actual installation, permissions, and restore
+must also be tested on a phone.
 
 Original source follows the included PolyForm Noncommercial license.

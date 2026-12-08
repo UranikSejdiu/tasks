@@ -5,6 +5,7 @@ import type { Task } from "../types/tasks";
 import { getReminderAccess, openReminderSettings } from "./reminderAccess";
 
 type NotificationsApi = typeof import("expo-notifications");
+// Kept from Personal Hub so reminders already scheduled on phones stay matched.
 const PREFIX = "personal-hub-task-";
 const CHANNEL = "task-reminders";
 // Snoozed reminders use their own prefix so reconciliation of regular reminders keeps them.

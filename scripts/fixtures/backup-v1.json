@@ -1,0 +1,53 @@
+{
+  "meta": {
+    "format": "uranik-tasks.backup",
+    "version": 1,
+    "appVersion": "1.0.0",
+    "exportedAt": "2030-01-01T00:00:00.000Z",
+    "platform": "android"
+  },
+  "tables": {
+    "taskLists": [
+      {
+        "id": 81,
+        "name": "Home"
+      }
+    ],
+    "tasks": [
+      {
+        "id": 91,
+        "title": "Parent",
+        "notes": "Details",
+        "list_id": 81,
+        "due_date": "2030-01-01",
+        "priority": 2,
+        "repeat": "yearly",
+        "reminder_time": "09:00",
+        "repeat_day": 1,
+        "completed_at": "2029-12-31 10:20:30",
+        "parent_id": null,
+        "created_at": "2029-12-31 10:20:30",
+        "updated_at": "2029-12-31 10:20:30"
+      },
+      {
+        "id": 92,
+        "title": "Next",
+        "notes": "Repeat details",
+        "list_id": 81,
+        "due_date": "2031-01-01",
+        "priority": 2,
+        "repeat": "yearly",
+        "reminder_time": "09:00",
+        "repeat_day": 1,
+        "completed_at": null,
+        "parent_id": 91,
+        "created_at": "2029-12-31 10:20:30",
+        "updated_at": "2029-12-31 10:20:30"
+      }
+    ]
+  },
+  "preferences": {
+    "theme": "dark",
+    "haptics": false
+  }
+}

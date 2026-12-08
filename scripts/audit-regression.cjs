@@ -8,7 +8,7 @@ const { DatabaseSync } = require('node:sqlite');
 const ts = require('typescript');
 const root = path.resolve(__dirname, '..');
 const identity = require('../src/appIdentity.json');
-const fixture = require('./fixtures/hub-v7.json');
+const fixture = require('./fixtures/backup-v1.json');
 const sqlite = new DatabaseSync(':memory:');
 const files = new Map();
 let failSql = false, failDisk = false, documentCancelled = false, documentWriteFailed = false;
@@ -127,7 +127,9 @@ const plain = value => JSON.parse(JSON.stringify(value));
   stored.set('haptics_enabled', 'legacy-value');
   await backup.importBackup(json);
   assert.equal(stored.get('haptics_enabled'), 'legacy-value', 'Legacy backups cannot reactivate tap vibration');
-  assert.equal(JSON.stringify(fixture), json, 'Transfer never mutates the Hub backup');
+  assert.equal(JSON.stringify(fixture), json, 'Import never mutates the backup');
+  const hubBackup = structuredClone(fixture); hubBackup.meta = { ...hubBackup.meta, format: 'personal-hub.backup', version: 7 };
+  assert.throws(() => backup.parseBackup(JSON.stringify(hubBackup)), /another app or an unsupported version/, 'Retired Personal Hub backups are rejected');
   const original = plain(await backup.buildBackupEnvelope());
   assert.equal(original.preferences.theme, 'dark');
   assert.equal(original.preferences.haptics, undefined, 'Legacy vibration preferences do not return in new exports');
@@ -190,20 +192,8 @@ const plain = value => JSON.parse(JSON.stringify(value));
   preferenceFailure = false;
   assert.equal(partial.preferencesRestored, false, 'Preference failures must be reported separately from a successful record import');
   assert.deepEqual(plain((await backup.buildBackupEnvelope()).tables), before);
-  // Legacy formats transfer only the module's historical fields; absent Tasks
-  // tables must never be interpreted as an instruction to delete Tasks data.
-  for (const version of [1, 3, 4, 5, 6, 7]) {
-    const legacy = structuredClone(fixture); legacy.meta.version = version;
-    if (version < 5) { delete legacy.tables.tasks; delete legacy.tables.taskLists; }
-    if (version < 4) { delete legacy.tables.noteItems; legacy.tables.notes = legacy.tables.notes.filter(note => note.kind === 'text').map(({ is_archived, ...note }) => note); }
-    if (version < 2) { delete legacy.tables.repaymentPlans; delete legacy.tables.repaymentPayments; }
-    if (identity.id === 'tasks' && version < 5) assert.throws(() => backup.parseBackup(JSON.stringify(legacy)));
-    else {
-      await backup.importBackup(JSON.stringify(legacy));
-      const exported = await backup.buildBackupEnvelope();
-      backup.parseBackup(JSON.stringify(exported));
-    }
-  }
+  const future = structuredClone(fixture); future.meta.version = 2;
+  assert.throws(() => backup.parseBackup(JSON.stringify(future)), 'Unknown backup versions are rejected');
   await backup.importBackup(json);
   assert.deepEqual(plain((await backup.buildBackupEnvelope()).tables), before);
   if (identity.id === 'tasks') {
@@ -298,5 +288,5 @@ const plain = value => JSON.parse(JSON.stringify(value));
   assert.equal(spawnSync(process.execPath, ['scripts/check-release-tag.cjs'], { cwd: root, env: { ...process.env, RELEASE_TAG: expected }, encoding: 'utf8' }).status, 0);
   assert.notEqual(spawnSync(process.execPath, ['scripts/check-release-tag.cjs'], { cwd: root, env: { ...process.env, RELEASE_TAG: 'dhikr-v1.0.0' }, encoding: 'utf8' }).status, 0);
   await require('./updater-cache-regression.cjs')(root, { tagPrefix: identity.tagPrefix, apkPrefix: identity.title, packageId: identity.packageId });
-  console.log(`Passed ${identity.title}: isolated schema, mixed Hub migration, exact record round trips, document/share exports, cancellation, disk/SQL rollback, recovery, wrong-file rejection, release tag and APK update isolation.`);
+  console.log(`Passed ${identity.title}: isolated schema, fixture import, Hub backup rejection, exact record round trips, document/share exports, cancellation, disk/SQL rollback, recovery, wrong-file rejection, release tag and APK update isolation.`);
 })().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => sqlite.close());
