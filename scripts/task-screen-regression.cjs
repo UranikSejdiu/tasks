@@ -32,6 +32,7 @@ module.exports = async function verifyScreen(root, load) {
     'expo-router': { useFocusEffect: fn => hooks.useEffect(fn, [fn]), useLocalSearchParams: () => params, useRouter: () => activeRouter },
     'sonner-native': { toast: { success() {}, error() {} } },
     '../AppAlerts': { showUndoAlert() {} },
+    '../../lib/utils': { withAlpha: color => color },
     '../ui/Typography': { Text: 'Text', TextInput: 'TextInput' }, '../ui/Button': { Button: 'Button', IconButton: 'IconButton' },
     '../ui/FormDialog': { FormDialog: 'FormDialog' }, '../ui/ActionDialog': { ActionDialog: 'ActionDialog' }, '../ConfirmDialog': { ConfirmDialog: 'ConfirmDialog' },
     '../AppIcons': { Bell: 'Bell', Search: 'Search', X: 'X' },

@@ -10,7 +10,7 @@ import type { Task, TaskInput, TaskRepeat } from "../../types/tasks";
 import { DatePicker } from "../DatePicker";
 import { X, ChevronDown, CalendarDays, Repeat, Bell } from "../AppIcons";
 import { Button, IconButton } from "../ui/Button";
-import { cn } from "../../lib/utils";
+import { cn, withAlpha } from "../../lib/utils";
 import { ConfirmDialog } from "../ConfirmDialog";
 import { ActionDialog } from "../ui/ActionDialog";
 import { reminderClock, formatReminderTime } from "../../lib/reminderAccess";
@@ -173,7 +173,7 @@ export function TaskEditor({ task, initialDate = null, onSave, onClose, onDelete
                 <Bell size={19} color={colors.mutedForeground} /><Text className="flex-1 text-sm text-foreground">Reminder</Text>
                 <Switch value={reminder} onValueChange={(enabled) => void toggleReminder(enabled)} disabled={busy} hitSlop={9}
                   accessibilityLabel="Reminder" accessibilityState={{ checked: reminder, disabled: busy, busy }}
-                  trackColor={{ false: colors.muted, true: colors.primary }} thumbColor={reminder ? colors.primaryForeground : colors.outline} />
+                  trackColor={{ false: colors.muted, true: withAlpha(colors.primary, 0.5) }} thumbColor={reminder ? colors.primary : colors.outline} />
               </View>
               {reminder && <View className="gap-2 border-t border-border/60 py-3">
                 <View className="flex-row items-center justify-between gap-3"><Text className="text-sm text-foreground">Time</Text>

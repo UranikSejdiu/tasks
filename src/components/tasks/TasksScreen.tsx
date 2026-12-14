@@ -19,6 +19,7 @@ import { TaskEditor } from "./TaskEditor";
 import { AgendaHeading, TaskAddButton, TaskCalendar, TaskFilterBar, TaskSearchField } from "./TaskDashboard";
 import { useNavigationBarSpace } from "../../lib/navigationBarSpace";
 import { useThemeColors } from "../../lib/theme";
+import { withAlpha } from "../../lib/utils";
 
 const EMPTY_COUNTS: TaskOverview = { today: 0, upcoming: 0, overdue: 0, completed: 0, open: 0 };
 const keyForTask = (task: Task) => String(task.id);
@@ -261,7 +262,7 @@ export function TasksScreen({ mode = "overview" }: { mode?: Mode }) {
         <Text className="flex-1 text-label-large font-medium text-foreground">Show completed tasks</Text>
         <Switch value={showDone} onValueChange={setShowDone} hitSlop={9} accessibilityLabel="Show completed tasks"
           accessibilityState={{ checked: showDone }}
-          trackColor={{ false: colors.muted, true: colors.primary }} thumbColor={showDone ? colors.primaryForeground : colors.outline} />
+          trackColor={{ false: colors.muted, true: withAlpha(colors.primary, 0.5) }} thumbColor={showDone ? colors.primary : colors.outline} />
       </View>
     </>}
     {reminderAffected && reminderIssue && <ReminderIssueBanner issue={reminderIssue} disabled={busy} />}

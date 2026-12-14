@@ -36,7 +36,7 @@ module.exports = async function verifyEditor(root, load) {
       '../DatePicker': { DatePicker: 'DatePicker' },
       '../AppIcons': { X: 'X', ChevronDown: 'ChevronDown', CalendarDays: 'CalendarDays', List: 'List', Repeat: 'Repeat', Bell: 'Bell' },
       '../ui/Button': { Button: 'Button', IconButton: 'IconButton' },
-      '../../lib/utils': { cn: (...values) => values.join(' ') },
+      '../../lib/utils': { cn: (...values) => values.join(' '), withAlpha: color => color },
       '../ConfirmDialog': { ConfirmDialog: 'ConfirmDialog' },
       '../ui/ActionDialog': { ActionDialog: 'ActionDialog' },
       './ReminderSetup': { ReminderSetup: 'ReminderSetup' },
