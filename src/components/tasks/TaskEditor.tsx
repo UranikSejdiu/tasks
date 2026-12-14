@@ -129,7 +129,7 @@ export function TaskEditor({ task, initialDate = null, onSave, onClose, onDelete
 
   const labelClass = "mb-1 text-label-large font-semibold text-foreground";
   const sectionClass = "gap-1";
-  const inputClass = "min-h-[48px] rounded-[20px] border border-outline bg-background px-4 py-2 text-base text-foreground focus:border-primary";
+  const inputClass = "min-h-[42px] rounded-[20px] border border-outline bg-background px-4 py-1 text-base text-foreground focus:border-primary";
   const today = taskDateKey();
   const tomorrowDate = new Date(`${today}T12:00:00`);
   tomorrowDate.setDate(tomorrowDate.getDate() + 1);
@@ -151,25 +151,25 @@ export function TaskEditor({ task, initialDate = null, onSave, onClose, onDelete
             <Text accessibilityRole="header" className="text-label-large font-semibold text-foreground">Schedule</Text>
             <Pressable disabled={busy} onPress={() => setShowDate(true)} accessibilityRole="button"
               accessibilityLabel="Date (optional)" accessibilityValue={{ text: dueDate ? formatTaskDate(dueDate) : "No due date" }} accessibilityState={{ disabled: busy }}
-              className="min-h-[48px] flex-row items-center gap-3 rounded-[20px] border border-border bg-background px-4 py-2 active:opacity-70 disabled:opacity-50">
+              className="min-h-[42px] flex-row items-center gap-3 rounded-[20px] border border-border bg-background px-4 py-0 active:opacity-70 disabled:opacity-50">
               <CalendarDays size={19} color={colors.mutedForeground} />
               <View className="min-w-0 flex-1"><Text className="text-label-medium text-muted-foreground">Date</Text>
               <Text className="text-base font-semibold text-foreground">{dueDate ? formatTaskDate(dueDate) : "No due date"}</Text></View>
               <ChevronDown size={16} color={colors.mutedForeground} />
             </Pressable>
             <View className="flex-row flex-wrap gap-2">
-              <Button className="min-w-[72px] flex-1" variant={dueDate === today ? "tonal" : "secondary"} label="Today" disabled={busy} accessibilityState={{ selected: dueDate === today }} onPress={() => changeDate(today)} />
-              <Button className="min-w-[72px] flex-1" variant={dueDate === tomorrow ? "tonal" : "secondary"} label="Tomorrow" disabled={busy} accessibilityState={{ selected: dueDate === tomorrow }} onPress={() => changeDate(tomorrow)} />
-              <Button className="min-w-[72px] flex-1" variant={dueDate === null ? "tonal" : "secondary"} label="No date" disabled={busy} accessibilityState={{ selected: dueDate === null }} onPress={() => changeDate(null)} />
+              <Button hitSlop={4} className="min-h-[42px] min-w-[72px] flex-1 py-1" variant={dueDate === today ? "tonal" : "secondary"} label="Today" disabled={busy} accessibilityState={{ selected: dueDate === today }} onPress={() => changeDate(today)} />
+              <Button hitSlop={4} className="min-h-[42px] min-w-[72px] flex-1 py-1" variant={dueDate === tomorrow ? "tonal" : "secondary"} label="Tomorrow" disabled={busy} accessibilityState={{ selected: dueDate === tomorrow }} onPress={() => changeDate(tomorrow)} />
+              <Button hitSlop={4} className="min-h-[42px] min-w-[72px] flex-1 py-1" variant={dueDate === null ? "tonal" : "secondary"} label="No date" disabled={busy} accessibilityState={{ selected: dueDate === null }} onPress={() => changeDate(null)} />
             </View>
             {dueDate !== null && <View className="rounded-[20px] border border-border bg-background px-4">
               <Pressable disabled={busy} onPress={() => setShowRepeat(true)} accessibilityRole="button"
                 accessibilityLabel="Repeat" accessibilityValue={{ text: selectedRepeat }} accessibilityState={{ expanded: showRepeat, disabled: busy }}
-                className="min-h-[48px] flex-row items-center gap-2 py-2 active:opacity-70 disabled:opacity-50">
+                hitSlop={2} className="min-h-[42px] flex-row items-center gap-2 py-0 active:opacity-70 disabled:opacity-50">
                 <Repeat size={19} color={colors.mutedForeground} /><Text className="flex-1 text-sm text-foreground">Repeat</Text>
                 <Text className="shrink text-sm font-semibold text-foreground">{selectedRepeat}</Text><ChevronDown size={16} color={colors.mutedForeground} />
               </Pressable>
-              <View className="min-h-[48px] flex-row items-center gap-2 border-t border-border/60 py-1">
+              <View className="min-h-[42px] flex-row items-center gap-2 border-t border-border/60 py-0">
                 <Bell size={19} color={colors.mutedForeground} /><Text className="flex-1 text-sm text-foreground">Reminder</Text>
                 <Switch value={reminder} onValueChange={(enabled) => void toggleReminder(enabled)} disabled={busy} hitSlop={9}
                   accessibilityLabel="Reminder" accessibilityState={{ checked: reminder, disabled: busy, busy }}
@@ -177,7 +177,7 @@ export function TaskEditor({ task, initialDate = null, onSave, onClose, onDelete
               </View>
               {reminder && <View className="gap-2 border-t border-border/60 py-3">
                 <View className="flex-row items-center justify-between gap-3"><Text className="text-sm text-foreground">Time</Text>
-                  {clock ? <Button variant="secondary" label={formatReminderTime(time)} accessibilityLabel={`Reminder time, ${formatReminderTime(time)}`} disabled={busy}
+                  {clock ? <Button hitSlop={4} className="min-h-[42px] py-1" variant="secondary" label={formatReminderTime(time)} accessibilityLabel={`Reminder time, ${formatReminderTime(time)}`} disabled={busy}
                     onPress={() => {
                       const [hour, minute] = time.split(":").map(Number);
                       void clock.pickTime(hour, minute).then(value => {
@@ -187,7 +187,7 @@ export function TaskEditor({ task, initialDate = null, onSave, onClose, onDelete
                     placeholder="09:00" placeholderTextColor={colors.mutedForeground} accessibilityLabel="Time (24-hour)" className={cn(inputClass, "w-[104px] text-center font-semibold")} />}
                 </View>
                 <Pressable accessibilityRole="button" accessibilityLabel="Delivery settings" accessibilityState={{ expanded: showSetup, disabled: busy }} disabled={busy}
-                  onPress={() => setShowSetup(value => !value)} className="min-h-[48px] flex-row items-center justify-between gap-3 active:opacity-70">
+                  onPress={() => setShowSetup(value => !value)} hitSlop={2} className="min-h-[42px] flex-row items-center justify-between gap-3 active:opacity-70">
                   <Text className="text-xs font-medium text-primary">Delivery settings</Text><ChevronDown size={14} color={colors.primary} />
                 </Pressable>
                 {showSetup && <ReminderSetup />}
@@ -196,7 +196,7 @@ export function TaskEditor({ task, initialDate = null, onSave, onClose, onDelete
           </View>
           <View className={sectionClass}><Text accessibilityRole="header" className={labelClass}>Notes (optional)</Text>
             <TextInput value={notes} onChangeText={setNotes} editable={!busy} multiline maxLength={10000}
-              textAlignVertical="top" accessibilityLabel="Notes (optional)" className={cn(inputClass, "min-h-[80px]")} />
+              textAlignVertical="top" accessibilityLabel="Notes (optional)" className={cn(inputClass, "min-h-[64px]")} />
           </View>
         </ScrollView>
         <View className="gap-2 border-t border-border px-4 py-3">
@@ -207,9 +207,9 @@ export function TaskEditor({ task, initialDate = null, onSave, onClose, onDelete
               void Linking.openSettings().catch(() => { if (mountedRef.current) setError({ message: "Couldn’t update reminder settings.", openSettings: true }); });
             }} />}
           <View className="flex-row flex-wrap items-center gap-2">
-            {task && onDelete && <Pressable accessibilityRole="button" accessibilityLabel={deleteLabel === "Delete" ? "Delete task" : deleteLabel} disabled={busy} className="mr-auto min-h-[48px] justify-center rounded-full px-2 active:opacity-70 disabled:opacity-50" onPress={onDelete}><Text className="text-label-large font-semibold text-destructive">{deleteLabel}</Text></Pressable>}
-            <Button className="min-w-[72px] flex-1" variant="text" label="Cancel" disabled={busy} onPress={close} />
-            <Button className="min-w-[72px] flex-1" label="Save" busy={busy} onPress={() => void save()} /></View>
+            {task && onDelete && <Pressable accessibilityRole="button" accessibilityLabel={deleteLabel === "Delete" ? "Delete task" : deleteLabel} disabled={busy} hitSlop={2} className="mr-auto min-h-[42px] justify-center rounded-full px-2 active:opacity-70 disabled:opacity-50" onPress={onDelete}><Text className="text-label-large font-semibold text-destructive">{deleteLabel}</Text></Pressable>}
+            <Button hitSlop={2} className="min-h-[42px] min-w-[72px] flex-1" variant="text" label="Cancel" disabled={busy} onPress={close} />
+            <Button hitSlop={2} className="min-h-[42px] min-w-[72px] flex-1" label="Save" busy={busy} onPress={() => void save()} /></View>
         </View>
       <ActionDialog visible={showRepeat} title="Repeat" layout="list" onClose={() => setShowRepeat(false)}
         actions={REPEATS.map(option => ({ key: option.value, label: option.label, selected: repeat === option.value, disabled: busy, onPress: () => { setRepeat(option.value); setShowRepeat(false); } }))} />

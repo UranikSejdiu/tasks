@@ -1,9 +1,10 @@
 import { actionErrorOptions } from "../../lib/actionErrorOptions";
+import { showUndoAlert } from "../AppAlerts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, AppState, FlatList, Switch, View, type ListRenderItemInfo } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { toast } from "sonner-native";
-import { Text, TextInput } from "../ui/Typography";
+import { Text } from "../ui/Typography";
 import { Button, IconButton } from "../ui/Button";
 import { ConfirmDialog } from "../ConfirmDialog";
 import { Search, X } from "../AppIcons";
@@ -15,7 +16,7 @@ import { moveTaskToTomorrow, completeTask, deleteTask, loadTask, loadTaskDayCoun
 import type { Task, TaskInput } from "../../types/tasks";
 import { ReminderIssueBanner, TaskCard } from "./TaskCard";
 import { TaskEditor } from "./TaskEditor";
-import { AgendaHeading, TaskAddButton, TaskCalendar, TaskFilterBar } from "./TaskDashboard";
+import { AgendaHeading, TaskAddButton, TaskCalendar, TaskFilterBar, TaskSearchField } from "./TaskDashboard";
 import { useNavigationBarSpace } from "../../lib/navigationBarSpace";
 import { useThemeColors } from "../../lib/theme";
 
@@ -36,7 +37,7 @@ export function TasksScreen({ mode = "overview" }: { mode?: Mode }) {
   const [month, setMonth] = useState(() => `${taskDateKey().slice(0, 7)}-01`);
   const [week, setWeek] = useState(false);
   const [showDone, setShowDone] = useState(false);
-  const filter: TaskFilter = routeFilter && ["today", "overdue", "upcoming", "completed", "active", "undated"].includes(routeFilter) ? routeFilter as TaskFilter : "today";
+  const filter: TaskFilter = routeFilter && ["today", "upcoming", "completed", "active"].includes(routeFilter) ? routeFilter as TaskFilter : "today";
   const setFilter = useCallback((value: TaskFilter) => router.setParams({ filter: value }), [router]);
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -184,9 +185,9 @@ export function TasksScreen({ mode = "overview" }: { mode?: Mode }) {
     const operation = task.completed_at ? () => reopenTask(task.id) : () => completeTask(task.id);
     void perform(operation, () => {
       if (task.completed_at) { toast.success("Task reopened"); return; }
-      toast.success(task.repeat === "none" ? "Task completed" : "Done. Next occurrence added.", { duration: 8000, action: { label: "Undo", onClick: () => {
+      showUndoAlert(task.repeat === "none" ? "Task completed" : "Done. Next occurrence added.", () => {
         void perform(() => reopenTask(task.id)).catch(error => toast.error(error instanceof TaskUndoError ? "The next occurrence has changed. Reopen or edit that task instead." : "Failed to save data.", actionErrorOptions));
-      } } });
+      });
     }).catch(error => toast.error(error instanceof TaskUndoError ? "The next occurrence has changed. Reopen or edit that task instead." : "Failed to save data.", actionErrorOptions));
   }, [perform]);
   // Skipping keeps the series: the one open occurrence moves to its next date.
@@ -197,9 +198,9 @@ export function TasksScreen({ mode = "overview" }: { mode?: Mode }) {
       setActionError("");
       const done = skipped;
       if (!done) return;
-      toast.success(`Skipped. Next occurrence ${formatTaskDate(done.to)}.`, { duration: 8000, action: { label: "Undo", onClick: () => {
+      showUndoAlert(`Skipped. Next occurrence ${formatTaskDate(done.to)}.`, () => {
         void perform(() => undoSkipTaskOccurrence(done)).catch(error => toast.error(error instanceof TaskUndoError ? "This task has changed since you skipped it. Edit it instead." : "Failed to save data.", actionErrorOptions));
-      } } });
+      });
     });
   }, [perform]);
   const skipFromMenu = useCallback((task: Task) => {
@@ -238,11 +239,12 @@ export function TasksScreen({ mode = "overview" }: { mode?: Mode }) {
   const header = <View>
     {actionError && <Text accessibilityRole="alert" className="py-2 text-sm text-destructive">{actionError}</Text>}
     <View className="mb-4 min-h-[48px] flex-row items-center justify-between gap-2">
-      <Text accessibilityRole="header" className="min-w-0 flex-1 text-2xl font-semibold text-foreground">
+      <Text accessibilityRole="header" className={`${searchOpen ? "shrink" : "flex-1"} min-w-0 text-2xl font-semibold text-foreground`}>
         {mode === "calendar" ? "Calendar" : "Tasks"}
       </Text>
       {mode === "overview" && (
         <>
+          {searchOpen && <TaskSearchField value={search} onChange={setSearch} />}
           <IconButton className="bg-surface-container-high" icon={searchOpen ? X : Search} accessibilityLabel={searchOpen ? "Close search" : "Search tasks"}
             accessibilityState={{ expanded: searchOpen }} onPress={() => { setSearchOpen(value => !value); setSearch(""); }} />
           <TaskAddButton onPress={() => setEditor({})} disabled={busy} />
@@ -250,7 +252,6 @@ export function TasksScreen({ mode = "overview" }: { mode?: Mode }) {
       )}
     </View>
     {mode === "overview" && <>
-      {searchOpen && <View className="mb-3 flex-row items-center gap-2 rounded-full border border-border bg-surface px-4"><Search size={16} color={colors.mutedForeground} /><TextInput autoFocus value={search} onChangeText={setSearch} placeholder="Search tasks" accessibilityLabel="Search tasks" placeholderTextColor={colors.mutedForeground} className="min-h-[48px] min-w-0 flex-1 text-base text-foreground" /></View>}
       <TaskFilterBar counts={counts} filter={filter} onFilter={setFilter} />
     </>}
     {mode === "calendar" && <><TaskCalendar days={days} month={month} selected={selectedDate} today={today} counts={dayCounts} week={week} onWeek={setWeek} onMove={move} onToday={() => selectDay(taskDateKey())} onSelect={selectDay} />

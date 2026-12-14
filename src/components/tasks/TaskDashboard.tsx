@@ -1,7 +1,8 @@
-import { memo } from "react";
+import { memo, useEffect } from "react";
 import { Pressable, View } from "react-native";
-import { Text } from "../ui/Typography";
-import { ChevronDown, ChevronLeft, ChevronRight, Plus } from "../AppIcons";
+import Animated, { FadeOut, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { Text, TextInput } from "../ui/Typography";
+import { ChevronDown, ChevronLeft, ChevronRight, Plus, Search } from "../AppIcons";
 import { AnchoredMenu, useAnchoredMenu } from "../ui/AnchoredMenu";
 import { IconButton } from "../ui/Button";
 import type { TaskFilter, TaskOverview } from "../../lib/tasks";
@@ -16,9 +17,7 @@ export const TaskFilterBar = memo(function TaskFilterBar({ counts, filter, onFil
   const options: { id: TaskFilter; label: string; count: number }[] = [
     { id: "today", label: "Today", count: counts.today + counts.overdue },
     { id: "upcoming", label: "Upcoming", count: counts.upcoming },
-    { id: "overdue", label: "Overdue", count: counts.overdue },
-    { id: "undated", label: "No due date", count: counts.open - counts.today - counts.overdue - counts.upcoming },
-    { id: "active", label: "All open", count: counts.open },
+    { id: "active", label: "All", count: counts.open },
     { id: "completed", label: "Completed", count: counts.completed },
   ];
   const current = options.find(option => option.id === filter) ?? options[0];
@@ -39,6 +38,22 @@ export const TaskFilterBar = memo(function TaskFilterBar({ counts, filter, onFil
       }))} />
   </>;
 });
+
+/** Search field that grows leftwards out of its close button, in the title row. */
+export function TaskSearchField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const colors = useThemeColors();
+  const progress = useSharedValue(0);
+  useEffect(() => { progress.set(withTiming(1, { duration: 220, reduceMotion: ReduceMotion.System })); }, [progress]);
+  const grow = useAnimatedStyle(() => ({ width: `${progress.get() * 100}%`, opacity: progress.get() }));
+  return <Animated.View exiting={FadeOut.duration(120).reduceMotion(ReduceMotion.System)} style={{ flex: 1, alignItems: "flex-end" }}>
+    <Animated.View style={[{ overflow: "hidden" }, grow]}>
+      <View className="h-12 flex-row items-center gap-2 rounded-full border border-border bg-surface px-3">
+        <Search size={16} color={colors.mutedForeground} />
+        <TextInput autoFocus value={value} onChangeText={onChange} returnKeyType="search" placeholder="Search" accessibilityLabel="Search tasks" placeholderTextColor={colors.mutedForeground} className="h-full min-w-0 flex-1 py-0 text-base text-foreground" />
+      </View>
+    </Animated.View>
+  </Animated.View>;
+}
 
 export const TaskCalendar = memo(function TaskCalendar({ days, month, selected, today, counts, week, onSelect, onMove, onWeek, onToday }: {
   days: string[]; month: string; selected: string; today: string; counts: Record<string, number>; week: boolean;

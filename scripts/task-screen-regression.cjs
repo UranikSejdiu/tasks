@@ -31,6 +31,7 @@ module.exports = async function verifyScreen(root, load) {
     'react-native': { ActivityIndicator: 'ActivityIndicator', AppState: app, FlatList: 'FlatList', Pressable: 'Pressable', View: 'View' },
     'expo-router': { useFocusEffect: fn => hooks.useEffect(fn, [fn]), useLocalSearchParams: () => params, useRouter: () => activeRouter },
     'sonner-native': { toast: { success() {}, error() {} } },
+    '../AppAlerts': { showUndoAlert() {} },
     '../ui/Typography': { Text: 'Text', TextInput: 'TextInput' }, '../ui/Button': { Button: 'Button', IconButton: 'IconButton' },
     '../ui/FormDialog': { FormDialog: 'FormDialog' }, '../ui/ActionDialog': { ActionDialog: 'ActionDialog' }, '../ConfirmDialog': { ConfirmDialog: 'ConfirmDialog' },
     '../AppIcons': { Bell: 'Bell', Search: 'Search', X: 'X' },
@@ -47,7 +48,7 @@ module.exports = async function verifyScreen(root, load) {
       skipTaskOccurrence: async id => { skipped.push(id); return { id, from: '2026-10-31', to: '2026-11-07' }; }, undoSkipTaskOccurrence: async () => {},
     },
     './TaskCard': { TaskCard: 'TaskCard' }, './TaskEditor': { TaskEditor: 'TaskEditor' }, '../../lib/theme': { useThemeColors: () => ({}) }, '../../lib/navigationBarSpace': { useNavigationBarSpace: () => 0 },
-    './TaskDashboard': Object.fromEntries(['AgendaHeading', 'TaskAddButton', 'TaskCalendar', 'TaskFilterBar'].map(key => [key, key])),
+    './TaskDashboard': Object.fromEntries(['AgendaHeading', 'TaskAddButton', 'TaskCalendar', 'TaskFilterBar', 'TaskSearchField'].map(key => [key, key])),
   };
   const module = { exports: {} };
   const code = ts.transpileModule(fs.readFileSync(path.join(root, 'src/components/tasks/TasksScreen.tsx'), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText;
@@ -98,7 +99,7 @@ module.exports = async function verifyScreen(root, load) {
   assert.equal(requests.at(-1).options.filter, 'upcoming', 'Selecting a compact filter updates the task query');
   assert.equal(nodes('TaskFilterBar')[0].props.filter, 'upcoming');
   nodes('TaskFilterBar')[0].props.onFilter('active'); render(); await flush();
-  assert.equal(requests.at(-1).options.filter, 'active', 'All open restores the combined view');
+  assert.equal(requests.at(-1).options.filter, 'active', 'All restores the combined view');
   Object.assign(counts, { today: 0, upcoming: 1, open: 1 });
   nodes('TaskFilterBar')[0].props.onFilter('today'); render(); await flush();
   requests.at(-1).resolve({ tasks: [], nextOffset: 0, hasMore: false }); await flush(); render();
