@@ -13,7 +13,7 @@ module.exports = async function verifyReminderActions({ tasks, reminders, schedu
   assert.equal(request.content.categoryIdentifier, 'task-reminder', 'Reminders carry the action category');
   assert.equal(request.content.data.origin, '2031-05-05 07:00');
   assert.deepEqual(state.categories.get('task-reminder').map(action => [action.identifier, action.buttonTitle, action.options.opensAppToForeground]),
-    [['done', 'Done', true], ['snooze', 'Snooze 10 min', true]]);
+    [['done', 'Done', true], ['snooze', 'Snooze 10 min', true], ['snooze-hour', 'Snooze 1 hour', true]]);
 
   // Cold start from Done: Android delivers the same response as the last
   // response and again to the new listener. It must complete exactly once.
@@ -51,6 +51,12 @@ module.exports = async function verifyReminderActions({ tasks, reminders, schedu
   assert.equal(snooze.content.categoryIdentifier, 'task-reminder', 'A snoozed reminder keeps its actions');
   assert.equal(snooze.trigger.channelId, 'task-reminders');
   assert.equal((await tasks.loadTask(next.id)).completed_at, null);
+  // The longer choice replaces the same snooze.
+  const hourStart = Date.now();
+  state.listener(respond(nextRequest, 'snooze-hour', 30));
+  await flush();
+  const hourDue = scheduled.get('tasks-snooze-' + next.id).trigger.date.getTime();
+  assert.ok(hourDue >= hourStart + 3_600_000 && hourDue <= Date.now() + 3_600_000, 'Snooze is one hour from now');
   await reminders.syncTaskReminders('Task reminders');
   assert.ok(scheduled.has('tasks-snooze-' + next.id), 'Reconciliation keeps a snooze for an unchanged task');
   assert.ok(scheduled.has('personal-hub-task-' + next.id), 'The regular reminder stays scheduled');

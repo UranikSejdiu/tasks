@@ -11,7 +11,8 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { UpdateCard } from "./UpdateCard";
 import { useNavigationBarSpace } from "../lib/navigationBarSpace";
 import { useTheme, useThemeColors } from "../lib/theme";
-import { exportBackupToFile, hasSafetyBackup, importBackup, previewBackup, readBackupFile, restoreSafetyBackup } from "../lib/backup";
+import { exportBackupToFile, hasSafetyBackup, importBackup, previewBackup, readBackupFile, restoreSafetyBackup, turnOnWeeklyExport } from "../lib/backup";
+import { BackupStatus } from "./BackupStatus";
 import identity from "../appIdentity.json";
 import { ReminderSetup } from "./tasks/ReminderSetup";
 
@@ -112,6 +113,7 @@ export default function SettingsScreen(_props: { activeAppId?: string }) {
             <Button className="min-w-[104px] flex-1" label="Export" disabled={busy} onPress={() => void run(exportBackupToFile, savedMessage)} />
             <Button className="min-w-[104px] flex-1" label="Import" variant="secondary" disabled={busy} onPress={() => void pick()} />
           </View>
+          <BackupStatus disabled={busy} onTurnOn={turnOnWeeklyExport} />
           {receipt && <Text accessibilityRole="alert" className="text-sm text-foreground">Imported records: {receipt}.</Text>}
           {canUndoImport && <Button label="Undo last import" variant="text" disabled={busy} onPress={() => setConfirmUndo(true)} />}
           {actionError && !pending && !confirmUndo && <Text accessibilityRole="alert" className="text-sm text-destructive">{actionError}</Text>}

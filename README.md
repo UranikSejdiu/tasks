@@ -28,6 +28,8 @@ uses a transparent background and keeps the mark inside Android's safe area.
 
 ## Task screens
 
+Swipe a task to the right to complete or reopen it. Long-press the app icon for New task.
+
 Tasks shows overdue and due tasks, summary filters, and task search.
 Calendar offers month/week selection (weeks start on Monday) and the selected
 day's agenda; today's agenda also lists overdue tasks. Tasks
@@ -36,7 +38,7 @@ in backups for compatibility. The plus button inside the task heading uses the
 selected calendar date or today. Completing a task offers Undo, with safe
 handling for recurring occurrences that have already been edited. Repeating
 tasks can skip one occurrence instead of deleting the series. Reminders offer
-Done and Snooze 10 min; both open the app, which applies the action on start.
+Done, Snooze 10 min and Snooze 1 hour; all open the app, which applies the action on start.
 The bottom bar contains Tasks, Calendar, and Settings.
 
 Task rows are virtualized and loaded in pages. Calendar dots and overview
@@ -46,6 +48,10 @@ recovery, and APK updates. This UI uses the existing backup format and reminder
 scheduler; switching screens does not change stored task data.
 
 ## Backup and restore
+
+Settings shows when the last backup was saved. Weekly auto-export is optional: pick a
+folder, and a copy is saved there when you open the app a week or more after the last
+one. The last two copies are kept.
 
 Settings → Backup & restore → Export saves a plain JSON file. Import shows the
 record counts, then replaces the current records after saving a recovery copy,

@@ -5,6 +5,7 @@ import { toast } from "sonner-native";
 import { Text } from "../ui/Typography";
 import { Bell, CalendarDays, MoreHorizontal, Repeat, Check, RotateCcw, Trash2, Pencil } from "../AppIcons";
 import { Checkbox } from "../ui/Checkbox";
+import { SwipeAction } from "../SwipeAction";
 import { Button, IconButton } from "../ui/Button";
 import { AnchoredMenu, useAnchoredMenu } from "../ui/AnchoredMenu";
 import { formatReminderTime } from "../../lib/reminderAccess";
@@ -57,8 +58,9 @@ export const TaskCard = memo(function TaskCard({ task, today, now, reminderIssue
   const dateLabel = reminderTime ? `${agenda || !date ? "" : `${date} · `}Reminder ${reminderTime}${reminderIssue ? " · off" : ""}` : agenda && !overdue ? null : date;
   const repeatLabel = task.repeat !== "none" ? task.repeat.charAt(0).toUpperCase() + task.repeat.slice(1) : null;
   const metaLabel = [overdue ? "Overdue" : null, dateLabel, repeatLabel].filter(Boolean).join(", ");
-  return <View className={cn(
-    agenda ? "border-b border-border py-1" : "mb-2 rounded-[24px] border border-border px-1 py-1.5",
+  return <SwipeAction label={completed ? "Reopen" : "Complete"} icon={completed ? RotateCcw : Check} disabled={busy}
+    onSwipe={() => onToggle(task)} className={agenda ? "" : "mb-2 rounded-[24px]"}><View className={cn(
+    agenda ? "border-b border-border bg-background py-1" : "mb-2 rounded-[24px] border border-border px-1 py-1.5",
     !agenda && (overdue ? "bg-surface-container" : "bg-surface")
   )}>
     <View className="min-h-[48px] flex-row items-center">
@@ -96,5 +98,5 @@ export const TaskCard = memo(function TaskCard({ task, today, now, reminderIssue
       ...(!completed && onSkip && task.repeat !== "none" && task.due_date ? [{ key: "skip", label: "Skip this occurrence", icon: Repeat, onPress: () => onSkip(task) }] : []),
       { key: "delete", label: !completed && task.repeat !== "none" && task.due_date ? "Delete series" : "Delete", icon: Trash2, destructive: true, onPress: () => onDelete(task) },
     ]} />
-  </View>;
+  </View></SwipeAction>;
 });

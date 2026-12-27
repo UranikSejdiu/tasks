@@ -52,6 +52,15 @@
     },
     "plugins": [
       "./plugins/withLaunchResources",
+      [
+        "./plugins/withAppShortcuts",
+        {
+          "color": "#5E37B9",
+          "items": [
+          { "id": "new-task", "label": "New task" }
+          ]
+        }
+      ],
       "expo-router",
       "expo-sqlite",
       [

@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { AppState } from "react-native";
 import { useRouter } from "expo-router";
 import { toast } from "sonner-native";
-import { observeTaskReminderResponses, syncTaskReminders, TASK_SNOOZE_MINUTES, type TaskReminderEvent } from "../lib/taskReminders";
+import { observeTaskReminderResponses, syncTaskReminders, type TaskReminderEvent } from "../lib/taskReminders";
 import { subscribeTaskChanges } from "../lib/taskEvents";
 
 export function useTaskReminders(): void {
@@ -24,7 +24,7 @@ export function useTaskReminders(): void {
       if (!active) return;
       if (event.type === "open") openTask(event.taskId);
       else if (event.type === "completed") toast.success(event.repeating ? "Done. Next occurrence added." : "Task completed");
-      else if (event.type === "snoozed") toast.success(`Reminder snoozed for ${TASK_SNOOZE_MINUTES} minutes`);
+      else if (event.type === "snoozed") toast.success(`Reminder snoozed for ${event.label}`);
       else if (event.type === "stale") {
         openTask(event.taskId);
         toast.error("This reminder is out of date, so nothing was changed.", actionErrorOptions);

@@ -12,8 +12,11 @@ const CHANNEL = "task-reminders";
 const SNOOZE_PREFIX = "tasks-snooze-";
 const CATEGORY = "task-reminder";
 const DONE_ACTION = "done";
-const SNOOZE_ACTION = "snooze";
-export const TASK_SNOOZE_MINUTES = 10;
+// Android shows at most three buttons on a notification: Done and these two.
+const SNOOZES = [
+  { identifier: "snooze", minutes: 10, label: "10 min" },
+  { identifier: "snooze-hour", minutes: 60, label: "1 hour" },
+] as const;
 let categoryReady: Promise<void> | null = null;
 const handledResponses = new Set<string>();
 let notificationsApi: NotificationsApi | null = null;
@@ -107,7 +110,7 @@ export async function openTaskReminderIssueSettings(issue: TaskReminderIssue): P
 function ensureReminderCategory(api: NotificationsApi): Promise<void> {
   categoryReady ??= api.setNotificationCategoryAsync(CATEGORY, [
     { identifier: DONE_ACTION, buttonTitle: "Done", options: { opensAppToForeground: true } },
-    { identifier: SNOOZE_ACTION, buttonTitle: `Snooze ${TASK_SNOOZE_MINUTES} min`, options: { opensAppToForeground: true } },
+    ...SNOOZES.map(({ identifier, label }) => ({ identifier, buttonTitle: `Snooze ${label}`, options: { opensAppToForeground: true } })),
   ]).then(() => undefined, (error: unknown) => { categoryReady = null; throw error; });
   return categoryReady;
 }
@@ -213,13 +216,13 @@ async function reconcileTaskReminders(channelName: string): Promise<void> {
 export type TaskReminderEvent =
   | { type: "open"; taskId: number }
   | { type: "completed"; taskId: number; repeating: boolean }
-  | { type: "snoozed"; taskId: number; until: Date }
+  | { type: "snoozed"; taskId: number; until: Date; label: string }
   /** The task was completed, removed or rescheduled after the reminder fired. Nothing changed. */
   | { type: "stale"; taskId: number }
   | { type: "failed"; taskId: number; action: "done" | "snooze" };
 
-async function snoozeTaskReminder(api: NotificationsApi, task: Task, origin: string, channelName: string, now: number): Promise<Date> {
-  const until = new Date(now + TASK_SNOOZE_MINUTES * 60_000);
+async function snoozeTaskReminder(api: NotificationsApi, task: Task, origin: string, channelName: string, minutes: number): Promise<Date> {
+  const until = new Date(Date.now() + minutes * 60_000);
   await ensureReminderChannel(api, channelName);
   await ensureReminderCategory(api);
   const legacyVibration = Platform.OS === "android" && !hasAndroidChannels();
@@ -244,7 +247,8 @@ async function handleReminderResponse(api: NotificationsApi, response: import("e
   const ours = (request.identifier.startsWith(PREFIX) || request.identifier.startsWith(SNOOZE_PREFIX)) && data?.module === "tasks";
   const taskId = data?.taskId;
   if (!ours || typeof taskId !== "number" || !Number.isSafeInteger(taskId) || taskId <= 0) return null;
-  const action = response.actionIdentifier === DONE_ACTION ? "done" : response.actionIdentifier === SNOOZE_ACTION ? "snooze" : null;
+  const snooze = SNOOZES.find((option) => option.identifier === response.actionIdentifier);
+  const action = response.actionIdentifier === DONE_ACTION ? "done" : snooze ? "snooze" : null;
   if (!action) return { type: "open", taskId };
   // Android can deliver one response both as a pending event and as the last
   // response after a cold start. Mark it before any await so it applies once.
@@ -262,7 +266,7 @@ async function handleReminderResponse(api: NotificationsApi, response: import("e
       await completeTask(taskId);
       return { type: "completed", taskId, repeating: task.repeat !== "none" };
     }
-    return { type: "snoozed", taskId, until: await snoozeTaskReminder(api, task, origin, channelName, Date.now()) };
+    return { type: "snoozed", taskId, label: snooze!.label, until: await snoozeTaskReminder(api, task, origin, channelName, snooze!.minutes) };
   } catch {
     return { type: "failed", taskId, action };
   }

@@ -12,9 +12,9 @@ function AlertSurface({ toastId: _toastId, style, ...props }: ViewProps & { toas
   return <View {...props} style={[{ width: "100%", maxWidth: 360 }, style]} accessible={false} />;
 }
 
-export function showUndoAlert(message: string, onUndo: () => void) {
+export function showUndoAlert(message: string, onUndo: () => void, duration = 8000) {
   const id = toast.success(message, {
-    duration: 8000,
+    duration,
     action: <Button label="Undo" variant="text" onPress={() => {
       toast.dismiss(id);
       onUndo();
