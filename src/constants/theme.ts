@@ -32,7 +32,7 @@ export const COLORS = {
     chart3: "hsl(0, 0%, 34%)",
     chart4: "hsl(0, 0%, 39%)",
     chart5: "hsl(0, 0%, 43%)",
-    primary: "hsl(258, 54%, 47%)",
+    primary: "hsl(0, 0%, 0%)",
     primaryForeground: "hsl(0, 0%, 100%)",
   },
   dark: {
@@ -65,8 +65,8 @@ export const COLORS = {
     chart3: "hsl(0, 0%, 72%)",
     chart4: "hsl(0, 0%, 65%)",
     chart5: "hsl(0, 0%, 58%)",
-    primary: "hsl(258, 80%, 80%)",
-    primaryForeground: "hsl(258, 60%, 13%)",
+    primary: "hsl(0, 0%, 100%)",
+    primaryForeground: "hsl(0, 0%, 0%)",
   },
 } as const;
 

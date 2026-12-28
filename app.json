@@ -55,7 +55,7 @@
       [
         "./plugins/withAppShortcuts",
         {
-          "color": "#5E37B9",
+          "color": "#000000",
           "items": [
           { "id": "new-task", "label": "New task" }
           ]
