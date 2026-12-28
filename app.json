@@ -2,7 +2,7 @@
   "expo": {
     "name": "Tasks",
     "slug": "tasks",
-    "version": "1.0.32",
+    "version": "1.0.33",
     "orientation": "portrait",
     "icon": "./assets/branding/icon.png",
     "userInterfaceStyle": "automatic",
@@ -14,7 +14,7 @@
     "android": {
       "allowBackup": true,
       "package": "com.uranik.tasks",
-      "versionCode": 33,
+      "versionCode": 34,
       "permissions": [
         "android.permission.VIBRATE"
       ],
